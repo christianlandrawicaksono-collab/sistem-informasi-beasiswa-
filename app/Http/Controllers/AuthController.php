@@ -33,9 +33,9 @@ class AuthController extends Controller
             $user = Auth::user();
 
             return match ($user->role) {
-                'admin' => redirect()->intended(route('admin.dashboard'))->with('success', 'Selamat datang kembali, Admin Kemahasiswaan!'),
-                'reviewer' => redirect()->intended(route('reviewer.dashboard'))->with('success', 'Selamat datang, Tim Penyeleksi Beasiswa!'),
-                default => redirect()->intended(route('mahasiswa.dashboard'))->with('success', 'Selamat datang di Portal Mahasiswa SCOLA!'),
+                'admin' => redirect()->intended(route('admin.dashboard'))->with('success', 'Halo, Admin Kemahasiswaan!'),
+                'reviewer' => redirect()->intended(route('reviewer.dashboard'))->with('success', 'Halo, Tim Reviewer Beasiswa!'),
+                default => redirect()->intended(route('mahasiswa.dashboard'))->with('success', 'Halo! Selamat datang di portal mahasiswa SCOLA.'),
             };
         }
 
@@ -84,7 +84,7 @@ class AuthController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('mahasiswa.dashboard')->with('success', 'Registrasi berhasil! Silakan lengkapi profil dan data akademik Anda.');
+        return redirect()->route('mahasiswa.dashboard')->with('success', 'Akun berhasil dibuat! Yuk lengkapi profil dan data akademikmu dulu.');
     }
 
     public function logout(Request $request): RedirectResponse
@@ -93,6 +93,6 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('landing')->with('success', 'Anda telah berhasil keluar.');
+        return redirect()->route('landing')->with('success', 'Kamu sudah logout. Sampai ketemu lagi!');
     }
 }

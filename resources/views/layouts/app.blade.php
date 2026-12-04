@@ -40,10 +40,10 @@
                         Beranda
                     </a>
                     <a href="{{ route('landing') }}#daftar-beasiswa" class="px-4 py-1.5 rounded-full text-xs font-semibold text-[#5B6573] hover:text-[#0F151D] transition">
-                        Katalog Beasiswa
+                        Cari Beasiswa
                     </a>
                     <a href="{{ route('landing') }}#alur-seleksi" class="px-4 py-1.5 rounded-full text-xs font-semibold text-[#5B6573] hover:text-[#0F151D] transition">
-                        Alur &amp; SPK SAW
+                        Alur Seleksi
                     </a>
                 </div>
 
@@ -53,19 +53,19 @@
                         @php
                             $roleBadges = [
                                 'admin' => ['bg' => 'bg-[#E4EDFF] text-[#243C61]', 'label' => 'Admin'],
-                                'reviewer' => ['bg' => 'bg-[#FFEAE3] text-[#B83209]', 'label' => 'Reviewer SAW'],
+                                'reviewer' => ['bg' => 'bg-[#FFEAE3] text-[#B83209]', 'label' => 'Reviewer'],
                                 'mahasiswa' => ['bg' => 'bg-[#E5F3EE] text-[#237C65]', 'label' => 'Mahasiswa'],
                             ];
                             $badge = $roleBadges[auth()->user()->role] ?? ['bg' => 'bg-[#F1EBE9] text-[#0F151D]', 'label' => 'User'];
                             $dashRoute = auth()->user()->isAdmin() ? route('admin.dashboard') : (auth()->user()->isReviewer() ? route('reviewer.dashboard') : route('mahasiswa.dashboard'));
                         @endphp
 
-                        <span class="px-2.5 py-1 text-[11px] font-mono font-medium rounded-full {{ $badge['bg'] }}">
-                            {{ $badge['label'] }}
+                        <span class="px-2.5 py-1 text-[11px] font-semibold rounded-full {{ $badge['bg'] }}">
+                            @if(auth()->user()->role === 'reviewer')<em>Reviewer</em>@else{{ $badge['label'] }}@endif
                         </span>
 
                         <a href="{{ $dashRoute }}" data-motion="pill-press" class="px-4 py-2 rounded-full bg-[#0F151D] hover:bg-[#1B232E] text-white text-xs font-semibold transition">
-                            Dashboard
+                            <em>Dashboard</em>
                         </a>
 
                         <form action="{{ route('logout') }}" method="POST" class="inline">
@@ -79,7 +79,7 @@
                             Masuk
                         </a>
                         <a href="{{ route('register') }}" data-motion="pill-press" class="nomu-cta-btn px-4 py-2 rounded-full text-xs font-semibold">
-                            Daftar Mahasiswa
+                            Daftar Akun
                         </a>
                     @endauth
                 </div>
@@ -94,23 +94,23 @@
             </nav>
 
             <!-- Mobile Menu Drawer -->
-            <div id="mobile-menu-drawer" class="hidden md:hidden mt-2 p-4 rounded-[24px] bg-white border border-[#0F151D]/10 shadow-xl space-y-2">
+            <div id="mobile-menu-drawer" class="hidden md:hidden mt-2 p-4 rounded-2xl bg-white border border-[#0F151D]/10 shadow-xl space-y-2">
                 <a href="{{ route('landing') }}" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F151D] hover:bg-[#F1EBE9]">Beranda</a>
-                <a href="{{ route('landing') }}#daftar-beasiswa" class="block px-4 py-2.5 rounded-xl text-sm font-medium text-[#5B6573] hover:bg-[#F1EBE9]">Katalog Beasiswa</a>
-                <a href="{{ route('landing') }}#alur-seleksi" class="block px-4 py-2.5 rounded-xl text-sm font-medium text-[#5B6573] hover:bg-[#F1EBE9]">Alur &amp; SPK SAW</a>
+                <a href="{{ route('landing') }}#daftar-beasiswa" class="block px-4 py-2.5 rounded-xl text-sm font-medium text-[#5B6573] hover:bg-[#F1EBE9]">Cari Beasiswa</a>
+                <a href="{{ route('landing') }}#alur-seleksi" class="block px-4 py-2.5 rounded-xl text-sm font-medium text-[#5B6573] hover:bg-[#F1EBE9]">Alur Seleksi</a>
                 <div class="border-t border-[#0F151D]/8 pt-3 flex flex-col gap-2">
                     @auth
                         @php
                             $dashRoute = auth()->user()->isAdmin() ? route('admin.dashboard') : (auth()->user()->isReviewer() ? route('reviewer.dashboard') : route('mahasiswa.dashboard'));
                         @endphp
-                        <a href="{{ $dashRoute }}" class="w-full text-center py-2.5 rounded-full bg-[#0F151D] text-white text-sm font-semibold">Buka Dashboard</a>
+                        <a href="{{ $dashRoute }}" class="w-full text-center py-2.5 rounded-xl bg-[#0F151D] text-white text-sm font-semibold">Buka <em>Dashboard</em></a>
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
-                            <button type="submit" class="w-full py-2.5 rounded-full bg-[#FFEAE3] text-[#B83209] text-sm font-semibold">Keluar</button>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#FFEAE3] text-[#B83209] text-sm font-semibold">Keluar</button>
                         </form>
                     @else
-                        <a href="{{ route('login') }}" class="w-full text-center py-2.5 rounded-full bg-[#F1EBE9] text-[#0F151D] text-sm font-semibold">Masuk</a>
-                        <a href="{{ route('register') }}" class="w-full text-center py-2.5 rounded-full nomu-cta-btn text-sm font-semibold">Daftar Mahasiswa</a>
+                        <a href="{{ route('login') }}" class="w-full text-center py-2.5 rounded-xl bg-[#F1EBE9] text-[#0F151D] text-sm font-semibold">Masuk</a>
+                        <a href="{{ route('register') }}" class="w-full text-center py-2.5 rounded-xl nomu-cta-btn text-sm font-semibold">Daftar Akun</a>
                     @endauth
                 </div>
             </div>
@@ -161,21 +161,21 @@
                         <span class="text-xl font-extrabold tracking-tight">scola</span>
                     </div>
                     <p class="text-sm text-white/65 max-w-md leading-relaxed">
-                        Sistem Informasi &amp; Manajemen Beasiswa terpusat untuk Universitas Katolik Soegijapranata (UNIKA) dengan seleksi berbasis <span class="text-[#FF7448] font-medium">Simple Additive Weighting (SAW)</span>.
+                        <em>Portal</em> info dan pendaftaran beasiswa mahasiswa Universitas Katolik Soegijapranata (UNIKA) dengan seleksi <em>ranking</em> pakai metode <span class="text-[#FF7448] font-medium"><em>Simple Additive Weighting</em> (SAW)</span>.
                     </p>
                 </div>
 
                 <div class="md:col-span-3 space-y-2.5">
-                    <p class="nomu-label text-white/45">Navigasi</p>
+                    <p class="text-xs font-semibold text-white/45">Navigasi</p>
                     <ul class="space-y-2 text-sm text-white/75">
                         <li><a href="{{ route('landing') }}" class="hover:text-[#FF7448] transition">Beranda</a></li>
-                        <li><a href="{{ route('landing') }}#daftar-beasiswa" class="hover:text-[#FF7448] transition">Katalog Beasiswa</a></li>
-                        <li><a href="{{ route('login') }}" class="hover:text-[#FF7448] transition">Masuk Portal</a></li>
+                        <li><a href="{{ route('landing') }}#daftar-beasiswa" class="hover:text-[#FF7448] transition">Cari Beasiswa</a></li>
+                        <li><a href="{{ route('login') }}" class="hover:text-[#FF7448] transition">Masuk Akun</a></li>
                     </ul>
                 </div>
 
                 <div class="md:col-span-3 space-y-2.5">
-                    <p class="nomu-label text-white/45">Tim Pengembang</p>
+                    <p class="text-xs font-semibold text-white/45">Tim Pengembang</p>
                     <ul class="space-y-1.5 text-xs text-white/70">
                         <li>Anachasi Nathaniel B. W. <span class="font-mono text-white/40">· 24.N2.0002</span></li>
                         <li>Christian Landra W. <span class="font-mono text-white/40">· 24.N2.0003</span></li>

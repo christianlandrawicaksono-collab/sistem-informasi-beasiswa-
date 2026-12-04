@@ -17,12 +17,12 @@
             @if($isOpenProgram)
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E5F3EE] text-[#237C65] text-xs font-semibold">
                     <span class="size-1.5 rounded-full bg-[#237C65]"></span>
-                    Pendaftaran Dibuka
+                    Lagi Buka
                 </span>
             @else
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFEAE3] text-[#B83209] text-xs font-semibold">
                     <span class="size-1.5 rounded-full bg-[#B83209]"></span>
-                    Pendaftaran Ditutup
+                    Sudah Tutup
                 </span>
             @endif
             <span class="px-3 py-1 rounded-full bg-[#F1EBE9] text-[#0F151D] text-xs font-semibold">
@@ -31,37 +31,35 @@
         </div>
 
         <h1 class="text-3xl sm:text-4xl font-extrabold text-[#0F151D] leading-tight">{{ $beasiswa->nama_program }}</h1>
-        <p class="text-sm text-[#5B6573] mt-2">Diselenggarakan oleh <strong class="text-[#0F151D]">{{ $beasiswa->penyelenggara }}</strong></p>
+        <p class="text-sm text-[#5B6573] mt-2">Penyelenggara: <strong class="text-[#0F151D]">{{ $beasiswa->penyelenggara }}</strong></p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Main Details -->
-        <div class="lg:col-span-2 space-y-6">
-            <div data-motion="hero-item" class="nomu-card p-6 sm:p-7">
-                <span class="nomu-label text-[#FF7448] block mb-2">Tentang Program</span>
-                <h2 class="text-lg font-bold text-[#0F151D] mb-3">Deskripsi &amp; Tujuan Beasiswa</h2>
+        <div class="lg:col-span-2 space-y-5">
+            <div data-motion="hero-item" class="ws-panel p-6">
+                <h2 class="text-base font-extrabold text-[#0F151D] mb-2.5">Tentang Program Ini</h2>
                 <p class="text-sm text-[#5B6573] leading-relaxed">{{ $beasiswa->deskripsi }}</p>
             </div>
 
-            <div data-motion="reveal" class="nomu-card p-6 sm:p-7">
-                <span class="nomu-label text-[#FF7448] block mb-2">Administrasi</span>
-                <h2 class="text-lg font-bold text-[#0F151D] mb-3">Persyaratan &amp; Berkas Wajib</h2>
-                <div class="text-sm text-[#5B6573] whitespace-pre-line leading-relaxed bg-[#FFF9F6] p-4 rounded-2xl border border-[#0F151D]/6">{{ $beasiswa->persyaratan }}</div>
+            <div data-motion="reveal" class="ws-panel p-6">
+                <h2 class="text-base font-extrabold text-[#0F151D] mb-2.5">Syarat &amp; Berkas yang Perlu Disiapkan</h2>
+                <div class="text-sm text-[#5B6573] whitespace-pre-line leading-relaxed bg-[#FAF7F5] p-4 rounded-xl border border-[#0F151D]/6">{{ $beasiswa->persyaratan }}</div>
             </div>
 
             @if($beasiswa->kriteria->isNotEmpty())
-                <div data-motion="reveal" class="nomu-panel p-6 sm:p-7">
-                    <span class="nomu-label text-[#526991] block mb-1.5">Metode Seleksi</span>
-                    <h2 class="text-lg font-bold text-[#0F151D] mb-4">Kriteria Penilaian SPK (SAW)</h2>
+                <div data-motion="reveal" class="ws-panel p-6">
+                    <h2 class="text-base font-extrabold text-[#0F151D] mb-1">Bobot Penilaian SAW</h2>
+                    <p class="text-xs text-[#5B6573] mb-4">Keterangan: <em>benefit</em> berarti nilai makin tinggi makin bagus, sedangkan <em>cost</em> makin kecil makin diprioritaskan.</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         @foreach($beasiswa->kriteria as $c)
-                            <div class="p-4 rounded-2xl bg-[#E4EDFF]/70 border border-[#526991]/15 flex justify-between items-center">
+                            <div class="p-4 rounded-xl bg-[#E4EDFF]/55 border border-[#526991]/15 flex justify-between items-center">
                                 <div>
-                                    <span class="nomu-label text-[#526991] block">{{ $c->kode_kriteria }} · {{ $c->sifat }}</span>
+                                    <span class="text-[11px] font-mono text-[#526991] block">{{ $c->kode_kriteria }} · <em>{{ $c->sifat }}</em></span>
                                     <span class="font-bold text-sm text-[#0F151D]">{{ $c->nama_kriteria }}</span>
                                 </div>
-                                <span class="font-mono font-extrabold text-base text-[#243C61] bg-white px-3 py-1 rounded-full shadow-xs tabular-nums">
-                                    {{ $c->bobot }}%
+                                <span class="font-mono font-extrabold text-sm text-[#243C61] bg-white px-3 py-1 rounded-lg border border-[#526991]/15 tabular-nums">
+                                    {{ (float) $c->bobot }}%
                                 </span>
                             </div>
                         @endforeach
@@ -72,17 +70,16 @@
 
         <!-- Sidebar CTA Card -->
         <div class="lg:col-span-1">
-            <div data-motion="hero-item" class="nomu-panel p-6 sticky top-24">
-                <span class="nomu-label text-[#FF7448] block mb-1">Ringkasan</span>
-                <h3 class="text-lg font-bold text-[#0F151D] mb-5 pb-3 border-b border-[#0F151D]/8">Informasi Pendaftaran</h3>
+            <div data-motion="hero-item" class="ws-panel p-6 sticky top-24">
+                <h3 class="text-base font-extrabold text-[#0F151D] mb-4 pb-3 border-b border-[#0F151D]/8">Ringkasan Pendaftaran</h3>
 
-                <div class="space-y-3.5 text-sm mb-6">
+                <div class="space-y-3 text-sm mb-6">
                     <div class="flex justify-between items-center">
-                        <span class="text-[#5B6573]">Batas Waktu</span>
+                        <span class="text-[#5B6573]"><em>Deadline</em></span>
                         <span class="font-bold text-[#0F151D] font-mono tabular-nums">{{ $beasiswa->tgl_tutup->format('d M Y') }}</span>
                     </div>
                     <div class="flex justify-between items-center">
-                        <span class="text-[#5B6573]">Alokasi Kuota</span>
+                        <span class="text-[#5B6573]">Kuota</span>
                         <span class="font-bold text-[#0F151D] tabular-nums">{{ $beasiswa->kuota }} Mahasiswa</span>
                     </div>
                     <div class="flex justify-between items-center">

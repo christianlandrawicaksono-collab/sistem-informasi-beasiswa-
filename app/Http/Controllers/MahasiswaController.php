@@ -91,8 +91,8 @@ class MahasiswaController extends Controller
         $user->update(['name' => $validated['nama_lengkap']]);
 
         $msg = $isSawLocked
-            ? 'Identitas & kontak diperbarui. Parameter SAW (IPK, penghasilan, tanggungan) tetap dikunci karena berkas sudah diverifikasi.'
-            : 'Profil dan data akademik berhasil diperbarui!';
+            ? 'Data kontak berhasil disimpan. IPK, gaji ortu, & tanggungan tetap dikunci karena berkas sudah diverifikasi.'
+            : 'Profil dan data akademik berhasil disimpan!';
 
         return back()->with('success', $msg);
     }
@@ -130,7 +130,7 @@ class MahasiswaController extends Controller
             'tgl_pengajuan' => now(),
         ]);
 
-        return redirect()->route('mahasiswa.berkas', $pengajuan->id)->with('success', 'Formulir pengajuan dibuat! Silakan unggah dokumen persyaratan.');
+        return redirect()->route('mahasiswa.berkas', $pengajuan->id)->with('success', 'Pengajuan berhasil dibuat! Sekarang tinggal upload berkas syaratnya ya.');
     }
 
     public function berkas(PengajuanBeasiswa $pengajuan): View
@@ -229,7 +229,7 @@ class MahasiswaController extends Controller
             'tgl_pengajuan' => now(),
         ]);
 
-        return redirect()->route('mahasiswa.dashboard')->with('success', 'Pengajuan beasiswa berhasil dikirim! Berkas Anda akan segera diverifikasi tim.');
+        return redirect()->route('mahasiswa.dashboard')->with('success', 'Pengajuanmu sudah dikirim! Tunggu tim memverifikasi berkasmu ya.');
     }
 
     public function cetakPengajuan(PengajuanBeasiswa $pengajuan): View

@@ -41,6 +41,16 @@
     --nomu-float: 0 16px 44px -12px rgba(15, 21, 29, 0.20);
     --nomu-glass: inset 0 0.5px 0 0 rgba(255, 255, 255, 0.45), 0 6px 18px -8px rgba(241, 63, 7, 0.42);
     --nomu-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* Semantic & Component Workspace Tokens (Admin / Reviewer / Student Portals) */
+    --ws-surface: #FFFFFF;
+    --ws-surface-muted: #FAF7F5;
+    --ws-border: rgba(15, 21, 29, 0.10);
+    --ws-border-strong: rgba(15, 21, 29, 0.16);
+    --ws-radius-panel: 16px;
+    --ws-radius-card: 14px;
+    --ws-radius-control: 10px;
+    --ws-shadow: 0 1px 3px rgba(15, 21, 29, 0.05);
 }
 
 @layer base {
@@ -112,12 +122,62 @@
     box-shadow: 0 12px 32px -14px rgba(15, 21, 29, 0.16);
 }
 
-/* Nomu Micro-Label Typography */
+/* Nomu Micro-Label Typography (Editorial Use Only) */
 .nomu-label {
     font-family: var(--font-mono);
     font-size: 11px;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
+}
+
+/* Workspace Mode Primitives (Crisp, Operational Campus Portal) */
+.ws-panel {
+    background: var(--ws-surface);
+    border: 1px solid var(--ws-border);
+    border-radius: var(--ws-radius-panel);
+    box-shadow: var(--ws-shadow);
+}
+
+.ws-card {
+    background: var(--ws-surface);
+    border: 1px solid var(--ws-border);
+    border-radius: var(--ws-radius-card);
+    box-shadow: var(--ws-shadow);
+}
+
+.ws-input {
+    width: 100%;
+    border-radius: var(--ws-radius-control);
+    border: 1px solid var(--ws-border-strong);
+    background-color: #FFFFFF;
+    color: var(--nomu-ink);
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+.ws-input:focus {
+    outline: none;
+    border-color: var(--nomu-primary);
+    box-shadow: 0 0 0 3px rgba(255, 116, 72, 0.14);
+}
+.ws-input:disabled {
+    background-color: #F3EFECEB;
+    color: #5B6573;
+    cursor: not-allowed;
+}
+
+.ws-btn {
+    border-radius: var(--ws-radius-control);
+    transition: background-color 150ms ease, filter 150ms ease, transform 120ms ease;
+}
+
+.ws-btn-primary {
+    background: var(--nomu-cta);
+    color: #FFFFFF;
+    border-radius: var(--ws-radius-control);
+    box-shadow: 0 2px 6px -2px rgba(241, 63, 7, 0.35);
+    transition: filter 150ms ease, transform 120ms ease;
+}
+.ws-btn-primary:hover {
+    filter: brightness(1.04);
 }
 
 /* Tabular Numbers for Ranks, IPK, Scores */

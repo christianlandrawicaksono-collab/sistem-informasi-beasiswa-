@@ -142,5 +142,25 @@ class ScolaRedesignTest extends TestCase
         $this->actingAs($mahasiswa)->get("/berkas/{$berkas->id}/lihat")->assertStatus(200);
         $this->actingAs($admin)->get("/berkas/{$berkas->id}/lihat")->assertStatus(200);
         $this->actingAs($otherMahasiswa)->get("/berkas/{$berkas->id}/lihat")->assertStatus(403);
+
+        // Mahasiswa B can upload KHS in PNG format and see PNG badge
+        $otherPengajuan = PengajuanBeasiswa::create([
+            'profil_id' => $otherMahasiswa->profilMahasiswa->id,
+            'beasiswa_id' => $pengajuan->beasiswa_id,
+            'nomor_pendaftaran' => 'SCL-PNG-001',
+            'status_tahap' => 'draft',
+            'tgl_pengajuan' => now(),
+        ]);
+        $pngFile = \Illuminate\Http\UploadedFile::fake()->createWithContent('khs.png', "\x89PNG\r\n\x1a\nfake");
+
+        $this->actingAs($otherMahasiswa)
+            ->post("/mahasiswa/pengajuan/{$otherPengajuan->id}/berkas", [
+                'nama_dokumen' => 'Transkrip Nilai (KHS)',
+                'file' => $pngFile,
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($otherMahasiswa)->get("/mahasiswa/pengajuan/{$otherPengajuan->id}/berkas")->assertStatus(200)->assertSee('PNG');
+        $this->actingAs($admin)->get("/admin/verifikasi/{$otherPengajuan->id}")->assertStatus(200)->assertSee('PNG');
     }
 }

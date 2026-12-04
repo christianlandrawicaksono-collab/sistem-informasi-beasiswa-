@@ -32,14 +32,38 @@
                     <label for="doc-type" class="nomu-label text-[#0F151D] block mb-1.5">Jenis Dokumen</label>
                     <select id="doc-type" name="nama_dokumen" required class="w-full px-4 py-3 rounded-2xl border border-[#0F151D]/12 bg-[#FFF9F6]/60 focus:bg-white text-sm focus:outline-none">
                         @foreach($dokumenWajib as $dok)
-                            <option value="{{ $dok }}">{{ $dok }}</option>
+                            <option value="{{ $dok }}" {{ old('nama_dokumen') === $dok ? 'selected' : '' }}>{{ $dok }}</option>
                         @endforeach
                     </select>
+                    @error('nama_dokumen')
+                        <p class="text-xs text-[#B83209] mt-1.5 font-medium">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div>
-                    <label for="doc-file" class="nomu-label text-[#0F151D] block mb-1.5">Pilih File (PDF, JPG, PNG · Maks 3MB)</label>
-                    <input id="doc-file" type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png" class="w-full px-3 py-2 rounded-2xl border border-[#0F151D]/12 bg-[#FFF9F6]/60 text-sm file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#FFEAE3] file:text-[#B83209] hover:file:brightness-95 cursor-pointer">
+                    <label for="doc-file" class="nomu-label text-[#0F151D] block mb-1.5">Pilih File (Otomatis Deteksi PDF / JPG / PNG · Maks 3MB)</label>
+                    <input id="doc-file" type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png" onchange="previewUploadFile(this)" class="w-full px-3 py-2 rounded-2xl border border-[#0F151D]/12 bg-[#FFF9F6]/60 text-sm file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#FFEAE3] file:text-[#B83209] hover:file:brightness-95 cursor-pointer">
+                    @error('file')
+                        <p class="text-xs text-[#B83209] mt-1.5 font-medium">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+
+            <!-- Live Client Format Detection & Preview -->
+            <div id="file-preview-box" class="hidden p-4 rounded-2xl bg-[#FFF9F6] border border-[#0F151D]/10 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <img id="file-preview-thumb" src="" alt="Pratinjau gambar" class="hidden size-12 rounded-xl object-cover border border-[#0F151D]/10 shrink-0">
+                    <div id="file-preview-icon" class="size-12 rounded-xl bg-[#FFEAE3] text-[#B83209] flex items-center justify-center shrink-0">
+                        <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 mb-0.5">
+                            <span id="file-preview-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase">PDF</span>
+                            <span id="file-preview-size" class="text-xs font-mono text-[#5B6573] tabular-nums">0 KB</span>
+                        </div>
+                        <p id="file-preview-name" class="text-xs font-bold text-[#0F151D] truncate">nama-file.pdf</p>
+                        <p id="file-preview-warn" class="hidden text-[11px] font-semibold text-[#B83209] mt-0.5"></p>
+                    </div>
                 </div>
             </div>
 
@@ -62,12 +86,21 @@
             @forelse($pengajuan->berkas as $b)
                 <div class="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#FFF9F6]/50 transition">
                     <div class="flex items-start gap-3.5">
-                        <div class="size-10 rounded-2xl bg-[#FFEAE3] text-[#B83209] flex items-center justify-center shrink-0">
-                            <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
-                        </div>
+                        @php $isImg = in_array(strtolower((string) $b->file_type), ['png', 'jpg', 'jpeg']); @endphp
+                        @if($isImg)
+                            <a href="{{ route('berkas.lihat', $b->id) }}" target="_blank" class="size-11 rounded-2xl overflow-hidden border border-[#0F151D]/10 shrink-0 block">
+                                <img src="{{ route('berkas.lihat', $b->id) }}" alt="{{ $b->nama_dokumen }}" class="size-full object-cover">
+                            </a>
+                        @else
+                            <div class="size-11 rounded-2xl bg-[#FFEAE3] text-[#B83209] flex items-center justify-center shrink-0">
+                                <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            </div>
+                        @endif
                         <div>
-                            <h3 class="font-bold text-[#0F151D] text-sm">{{ $b->nama_dokumen }}</h3>
-                            <p class="text-xs font-mono text-[#5B6573] mt-0.5 tabular-nums">{{ $b->file_size }} KB · {{ strtoupper($b->file_type) }}</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="font-bold text-[#0F151D] text-sm">{{ $b->nama_dokumen }}</h3>
+                                <x-file-badge :type="$b->file_type" :size="$b->file_size" />
+                            </div>
                             @if($b->catatan_verifikasi)
                                 <p class="text-xs text-[#B83209] mt-2 font-medium bg-[#FFEAE3] px-3 py-1.5 rounded-xl">
                                     Catatan Admin: {{ $b->catatan_verifikasi }}
@@ -118,4 +151,57 @@
         </div>
     @endif
 </div>
+
+<script>
+    function previewUploadFile(input) {
+        const box = document.getElementById('file-preview-box');
+        const thumb = document.getElementById('file-preview-thumb');
+        const icon = document.getElementById('file-preview-icon');
+        const badge = document.getElementById('file-preview-badge');
+        const nameEl = document.getElementById('file-preview-name');
+        const sizeEl = document.getElementById('file-preview-size');
+        const warnEl = document.getElementById('file-preview-warn');
+
+        if (!input.files || !input.files[0]) {
+            box.classList.add('hidden');
+            return;
+        }
+
+        const file = input.files[0];
+        const ext = (file.name.split('.').pop() || '').toUpperCase();
+        const sizeKB = Math.round(file.size / 1024);
+        const allowed = ['PDF', 'PNG', 'JPG', 'JPEG'];
+
+        box.classList.remove('hidden');
+        nameEl.textContent = file.name;
+        sizeEl.textContent = sizeKB >= 1024 ? (sizeKB / 1024).toFixed(2) + ' MB' : sizeKB + ' KB';
+        badge.textContent = ext || 'FILE';
+
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase ' + (
+            ext === 'PDF' ? 'bg-[#FFEAE3] text-[#B83209]' :
+            ext === 'PNG' ? 'bg-[#E4EDFF] text-[#243C61]' :
+            (ext === 'JPG' || ext === 'JPEG') ? 'bg-[#E5F3EE] text-[#237C65]' :
+            'bg-[#F1EBE9] text-[#5B6573]'
+        );
+
+        if (['PNG', 'JPG', 'JPEG'].includes(ext)) {
+            thumb.src = URL.createObjectURL(file);
+            thumb.classList.remove('hidden');
+            icon.classList.add('hidden');
+        } else {
+            thumb.classList.add('hidden');
+            icon.classList.remove('hidden');
+        }
+
+        if (!allowed.includes(ext)) {
+            warnEl.textContent = 'Format .' + ext.toLowerCase() + ' tidak didukung. Gunakan PDF, JPG, atau PNG.';
+            warnEl.classList.remove('hidden');
+        } else if (file.size > 3 * 1024 * 1024) {
+            warnEl.textContent = 'Ukuran file melebihi batas maksimal 3 MB.';
+            warnEl.classList.remove('hidden');
+        } else {
+            warnEl.classList.add('hidden');
+        }
+    }
+</script>
 @endsection

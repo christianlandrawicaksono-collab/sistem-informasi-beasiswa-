@@ -48,17 +48,25 @@
         <div class="divide-y divide-[#0F151D]/6">
             @forelse($pengajuan->berkas as $dok)
                 <div class="p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h3 class="font-bold text-[#0F151D] text-sm">{{ $dok->nama_dokumen }}</h3>
-                            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full {{ $dok->wajib ? 'bg-[#FFEAE3] text-[#B83209]' : 'bg-[#F1EBE9] text-[#5B6573]' }}">
-                                {{ $dok->wajib ? 'Wajib' : 'Opsional' }}
-                            </span>
-                        </div>
-                        <p class="text-xs font-mono text-[#5B6573] mt-1 tabular-nums">{{ $dok->file_size }} KB · {{ strtoupper($dok->file_type) }}</p>
-                        @if($dok->catatan_verifikasi)
-                            <p class="text-xs text-[#B83209] bg-[#FFEAE3] px-3 py-1.5 rounded-xl mt-2 font-medium">Catatan: {{ $dok->catatan_verifikasi }}</p>
+                    <div class="flex items-start gap-3.5">
+                        @php $isImg = in_array(strtolower((string) $dok->file_type), ['png', 'jpg', 'jpeg']); @endphp
+                        @if($isImg)
+                            <a href="{{ route('berkas.lihat', $dok->id) }}" target="_blank" class="size-12 rounded-2xl overflow-hidden border border-[#0F151D]/10 shrink-0 block" title="Klik untuk perbesar gambar">
+                                <img src="{{ route('berkas.lihat', $dok->id) }}" alt="{{ $dok->nama_dokumen }}" class="size-full object-cover">
+                            </a>
                         @endif
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="font-bold text-[#0F151D] text-sm">{{ $dok->nama_dokumen }}</h3>
+                                <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full {{ $dok->wajib ? 'bg-[#FFEAE3] text-[#B83209]' : 'bg-[#F1EBE9] text-[#5B6573]' }}">
+                                    {{ $dok->wajib ? 'Wajib' : 'Opsional' }}
+                                </span>
+                                <x-file-badge :type="$dok->file_type" :size="$dok->file_size" />
+                            </div>
+                            @if($dok->catatan_verifikasi)
+                                <p class="text-xs text-[#B83209] bg-[#FFEAE3] px-3 py-1.5 rounded-xl mt-2 font-medium">Catatan: {{ $dok->catatan_verifikasi }}</p>
+                            @endif
+                        </div>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2.5">

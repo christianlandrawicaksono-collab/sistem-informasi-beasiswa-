@@ -187,7 +187,12 @@
                 @if($pengajuanAktif && $pengajuanAktif->berkas->isNotEmpty())
                     @foreach($pengajuanAktif->berkas as $doc)
                         <tr class="hover:bg-[#FFF9F6]/60 transition">
-                            <td class="px-6 py-4 font-semibold text-[#0F151D]">{{ $doc->nama_dokumen }}</td>
+                            <td class="px-6 py-4">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-semibold text-[#0F151D]">{{ $doc->nama_dokumen }}</span>
+                                    <x-file-badge :type="$doc->file_type" />
+                                </div>
+                            </td>
                             <td class="px-6 py-4">
                                 <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full {{ $doc->wajib ? 'bg-[#FFEAE3] text-[#B83209]' : 'bg-[#F1EBE9] text-[#5B6573]' }}">
                                     {{ $doc->wajib ? 'Wajib' : 'Opsional' }}

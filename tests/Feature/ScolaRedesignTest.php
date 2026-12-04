@@ -116,4 +116,31 @@ class ScolaRedesignTest extends TestCase
 
         $this->assertEquals(92, (int) $pengajuan->profil->fresh()->skor_prestasi);
     }
+
+    public function test_berkas_upload_and_secure_viewing_work(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $mahasiswa = User::where('role', 'mahasiswa')->firstOrFail();
+        $otherMahasiswa = User::where('role', 'mahasiswa')->skip(1)->firstOrFail();
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $pengajuan = PengajuanBeasiswa::where('profil_id', $mahasiswa->profilMahasiswa->id)->firstOrFail();
+
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('transkrip.pdf', '%PDF-1.4 test content');
+
+        $this->actingAs($mahasiswa)
+            ->post("/mahasiswa/pengajuan/{$pengajuan->id}/berkas", [
+                'nama_dokumen' => 'Transkrip Nilai (KHS)',
+                'file' => $file,
+            ])
+            ->assertRedirect();
+
+        $berkas = \App\Models\BerkasSyarat::where('pengajuan_id', $pengajuan->id)->firstOrFail();
+        $this->assertNotEmpty($berkas->file_data);
+
+        // Owner & Admin can view, another student gets 403
+        $this->actingAs($mahasiswa)->get("/berkas/{$berkas->id}/lihat")->assertStatus(200);
+        $this->actingAs($admin)->get("/berkas/{$berkas->id}/lihat")->assertStatus(200);
+        $this->actingAs($otherMahasiswa)->get("/berkas/{$berkas->id}/lihat")->assertStatus(403);
+    }
 }

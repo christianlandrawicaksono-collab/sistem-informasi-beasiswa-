@@ -14,11 +14,16 @@ class BerkasSyarat extends Model
         'pengajuan_id',
         'nama_dokumen',
         'file_path',
+        'file_data',
         'file_type',
         'file_size',
         'wajib',
         'status_verifikasi',
         'catatan_verifikasi',
+    ];
+
+    protected $hidden = [
+        'file_data',
     ];
 
     protected function casts(): array

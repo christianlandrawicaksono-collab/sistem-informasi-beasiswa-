@@ -8,10 +8,13 @@ use App\Models\PengajuanBeasiswa;
 use App\Models\ProfilMahasiswa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MahasiswaController extends Controller
 {
@@ -130,8 +133,22 @@ class MahasiswaController extends Controller
         ]);
 
         $file = $request->file('file');
+        $rawContent = file_get_contents($file->getRealPath());
         $fileName = time() . '_' . Str::slug($request->nama_dokumen) . '.' . $file->getClientOriginalExtension();
         $path = $file->storeAs('berkas_beasiswa/' . $pengajuan->id, $fileName, 'public');
+
+        $payload = [
+            'file_path' => $path,
+            'file_type' => $file->getClientOriginalExtension(),
+            'file_size' => round($file->getSize() / 1024),
+            'wajib' => !str_contains(strtolower($request->nama_dokumen), 'opsional'),
+            'status_verifikasi' => 'pending',
+            'catatan_verifikasi' => null,
+        ];
+
+        if (Schema::hasColumn('berkas_syarats', 'file_data')) {
+            $payload['file_data'] = base64_encode($rawContent);
+        }
 
         // Update or create berkas
         BerkasSyarat::updateOrCreate(
@@ -139,17 +156,42 @@ class MahasiswaController extends Controller
                 'pengajuan_id' => $pengajuan->id,
                 'nama_dokumen' => $request->nama_dokumen,
             ],
-            [
-                'file_path' => $path,
-                'file_type' => $file->getClientOriginalExtension(),
-                'file_size' => round($file->getSize() / 1024),
-                'wajib' => !str_contains(strtolower($request->nama_dokumen), 'opsional'),
-                'status_verifikasi' => 'pending',
-                'catatan_verifikasi' => null,
-            ]
+            $payload
         );
 
         return back()->with('success', 'Dokumen ' . $request->nama_dokumen . ' berhasil diunggah!');
+    }
+
+    public function lihatBerkas(BerkasSyarat $berkas): Response|StreamedResponse
+    {
+        $user = Auth::user();
+        if (!$user->isAdmin() && !$user->isReviewer()) {
+            $profil = $user->profilMahasiswa;
+            if (!$profil || $berkas->pengajuan->profil_id !== $profil->id) {
+                abort(403, 'Akses tidak sah ke berkas ini.');
+            }
+        }
+
+        $ext = strtolower((string) $berkas->file_type);
+        $mime = match ($ext) {
+            'pdf' => 'application/pdf',
+            'png' => 'image/png',
+            'jpg', 'jpeg' => 'image/jpeg',
+            default => 'application/octet-stream',
+        };
+
+        if (!empty($berkas->file_data)) {
+            return response(base64_decode($berkas->file_data), 200, [
+                'Content-Type' => $mime,
+                'Content-Disposition' => 'inline; filename="' . basename($berkas->file_path) . '"',
+            ]);
+        }
+
+        if (Storage::disk('public')->exists($berkas->file_path)) {
+            return Storage::disk('public')->response($berkas->file_path);
+        }
+
+        abort(404, 'File berkas tidak ditemukan di server.');
     }
 
     public function submitFinal(PengajuanBeasiswa $pengajuan): RedirectResponse

@@ -26,6 +26,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+Route::get('/berkas/{berkas}/lihat', [MahasiswaController::class, 'lihatBerkas'])->name('berkas.lihat')->middleware('auth');
 
 // Portal Mahasiswa (Pendaftar)
 Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
@@ -62,8 +63,11 @@ Route::get('/setup-database', function () {
         \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
         $mig = \Illuminate\Support\Facades\Artisan::output();
 
-        \Illuminate\Support\Facades\Artisan::call('db:seed', ['--force' => true]);
-        $seed = \Illuminate\Support\Facades\Artisan::output();
+        $seed = "Database already seeded (skipped).\n";
+        if (\App\Models\User::count() === 0) {
+            \Illuminate\Support\Facades\Artisan::call('db:seed', ['--force' => true]);
+            $seed = \Illuminate\Support\Facades\Artisan::output();
+        }
 
         \Illuminate\Support\Facades\Artisan::call('storage:link');
         $link = \Illuminate\Support\Facades\Artisan::output();

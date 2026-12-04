@@ -62,7 +62,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2.5">
-                        <a href="{{ asset('storage/' . $dok->file_path) }}" target="_blank" class="px-4 py-2 rounded-full bg-[#F1EBE9] hover:bg-[#E4EDFF] text-[#0F151D] text-xs font-bold transition">
+                        <a href="{{ route('berkas.lihat', $dok->id) }}" target="_blank" class="px-4 py-2 rounded-full bg-[#F1EBE9] hover:bg-[#E4EDFF] text-[#0F151D] text-xs font-bold transition">
                             Buka File
                         </a>
 

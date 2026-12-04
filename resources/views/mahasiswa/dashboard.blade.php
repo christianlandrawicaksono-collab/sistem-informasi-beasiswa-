@@ -211,7 +211,7 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-right">
-                                <a href="{{ asset('storage/' . $doc->file_path) }}" target="_blank" class="text-xs font-bold text-[#243C61] hover:text-[#FF7448] transition">
+                                <a href="{{ route('berkas.lihat', $doc->id) }}" target="_blank" class="text-xs font-bold text-[#243C61] hover:text-[#FF7448] transition">
                                     Lihat Berkas &rarr;
                                 </a>
                             </td>

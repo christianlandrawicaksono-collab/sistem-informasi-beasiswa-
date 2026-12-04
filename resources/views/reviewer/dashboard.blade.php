@@ -75,7 +75,7 @@
                         <span class="font-bold text-sm text-[#0F151D]">{{ $pelamar->profil->nama_lengkap }}</span>
                         <span class="text-[11px] font-mono text-[#5B6573]">{{ $pelamar->profil->nim }}</span>
                         @if($sertifikat)
-                            <a href="{{ asset('storage/' . $sertifikat->file_path) }}" target="_blank" class="px-2.5 py-0.5 rounded-full bg-[#E5F3EE] text-[#237C65] text-[11px] font-bold hover:underline">
+                            <a href="{{ route('berkas.lihat', $sertifikat->id) }}" target="_blank" class="px-2.5 py-0.5 rounded-full bg-[#E5F3EE] text-[#237C65] text-[11px] font-bold hover:underline">
                                 Buka Sertifikat &rarr;
                             </a>
                         @else

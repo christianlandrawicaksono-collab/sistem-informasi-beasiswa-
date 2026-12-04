@@ -90,7 +90,7 @@
                             {{ $bs['txt'] }}
                         </span>
 
-                        <a href="{{ asset('storage/' . $b->file_path) }}" target="_blank" class="text-xs font-bold text-[#0F151D] hover:text-[#FF7448] px-3.5 py-2 border border-[#0F151D]/12 rounded-full bg-white transition">
+                        <a href="{{ route('berkas.lihat', $b->id) }}" target="_blank" class="text-xs font-bold text-[#0F151D] hover:text-[#FF7448] px-3.5 py-2 border border-[#0F151D]/12 rounded-full bg-white transition">
                             Lihat File
                         </a>
                     </div>

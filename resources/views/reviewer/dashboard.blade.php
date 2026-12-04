@@ -53,6 +53,68 @@
 </div>
 @endif
 
+<!-- Panel Penilaian Skor Prestasi Pelamar (Anti-Pemalsuan: Preset + Input 0-100) -->
+@if($beasiswaDipilih && isset($pelamarList) && $pelamarList->isNotEmpty())
+<div data-motion="reveal" class="nomu-panel p-6 sm:p-7 mb-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-4 border-b border-[#0F151D]/8">
+        <div>
+            <span class="nomu-label text-[#FF7448] block">Verifikasi Substantif · Anti-Pemalsuan</span>
+            <h2 class="text-base font-extrabold text-[#0F151D]">Penilaian Skor Prestasi Pelamar (C4 · 10%)</h2>
+            <p class="text-xs text-[#5B6573] mt-0.5">Skor prestasi hanya dapat ditetapkan oleh Admin/Reviewer. Pilih preset rubrik lalu sesuaikan nilai (0–100) jika perlu.</p>
+        </div>
+    </div>
+
+    <div class="divide-y divide-[#0F151D]/6">
+        @foreach($pelamarList as $pelamar)
+            @php
+                $sertifikat = $pelamar->berkas->first(fn($b) => str_contains(strtolower($b->nama_dokumen), 'prestasi'));
+            @endphp
+            <div class="py-4 first:pt-0 last:pb-0 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-bold text-sm text-[#0F151D]">{{ $pelamar->profil->nama_lengkap }}</span>
+                        <span class="text-[11px] font-mono text-[#5B6573]">{{ $pelamar->profil->nim }}</span>
+                        @if($sertifikat)
+                            <a href="{{ asset('storage/' . $sertifikat->file_path) }}" target="_blank" class="px-2.5 py-0.5 rounded-full bg-[#E5F3EE] text-[#237C65] text-[11px] font-bold hover:underline">
+                                Buka Sertifikat &rarr;
+                            </a>
+                        @else
+                            <span class="px-2.5 py-0.5 rounded-full bg-[#F1EBE9] text-[#5B6573] text-[11px] font-medium">
+                                Belum unggah sertifikat
+                            </span>
+                        @endif
+                    </div>
+                    <p class="text-[11px] text-[#5B6573] mt-1">
+                        Rubrik: 0 (Kosong) · 30 (Fakultas) · 50 (Universitas) · 70 (Regional) · 85 (Nasional) · 100 (Internasional)
+                    </p>
+                </div>
+
+                <form action="{{ route('reviewer.skor.prestasi', $pelamar->id) }}" method="POST" class="flex flex-wrap items-center gap-2">
+                    @csrf
+                    @method('PATCH')
+                    <select aria-label="Preset tingkat prestasi" onchange="if(this.value !== '') document.getElementById('rev-skor-{{ $pelamar->id }}').value = this.value" class="px-3 py-2 rounded-full border border-[#0F151D]/12 bg-[#FFF9F6] text-xs font-semibold text-[#0F151D] focus:outline-none">
+                        <option value="">Preset Rubrik...</option>
+                        <option value="0">0 · Tidak Ada</option>
+                        <option value="30">30 · Fakultas</option>
+                        <option value="50">50 · Universitas</option>
+                        <option value="70">70 · Regional</option>
+                        <option value="85">85 · Nasional</option>
+                        <option value="100">100 · Internasional</option>
+                    </select>
+                    <input id="rev-skor-{{ $pelamar->id }}" type="number" name="skor_prestasi" min="0" max="100" step="1" required
+                        value="{{ (int) $pelamar->profil->skor_prestasi }}"
+                        aria-label="Nilai skor prestasi 0 sampai 100"
+                        class="w-20 px-3 py-2 rounded-full border border-[#0F151D]/12 bg-white text-xs font-mono font-bold text-center focus:border-[#FF7448] focus:outline-none">
+                    <button type="submit" data-motion="pill-press" class="px-4 py-2 rounded-full bg-[#0F151D] hover:bg-[#FF7448] text-white text-xs font-bold transition cursor-pointer">
+                        Simpan Skor
+                    </button>
+                </form>
+            </div>
+        @endforeach
+    </div>
+</div>
+@endif
+
 <!-- Nomu-Signature Highlighted SAW Ranking Table -->
 <div data-motion="reveal" class="nomu-panel p-2 sm:p-3 overflow-hidden mb-8">
     <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

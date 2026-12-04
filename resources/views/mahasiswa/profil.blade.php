@@ -59,8 +59,12 @@
                         <input id="prof-tanggungan" type="number" name="jumlah_tanggungan" value="{{ old('jumlah_tanggungan', $profil->jumlah_tanggungan) }}" required min="0" max="15" class="w-full px-4 py-2.5 rounded-2xl border border-[#0F151D]/12 bg-white text-sm font-mono focus:border-[#FF7448] focus:outline-none">
                     </div>
                     <div>
-                        <label for="prof-prestasi" class="block text-xs font-bold text-[#0F151D] mb-1.5">Skor Prestasi (C4 · 10%)</label>
-                        <input id="prof-prestasi" type="number" step="1" min="0" max="100" name="skor_prestasi" value="{{ old('skor_prestasi', (int)$profil->skor_prestasi) }}" class="w-full px-4 py-2.5 rounded-2xl border border-[#0F151D]/12 bg-white text-sm font-mono focus:border-[#FF7448] focus:outline-none">
+                        <span class="block text-xs font-bold text-[#0F151D] mb-1.5">Skor Prestasi (C4 · 10%)</span>
+                        <div class="w-full px-4 py-2.5 rounded-2xl border border-[#0F151D]/10 bg-[#F1EBE9]/80 flex items-center justify-between gap-2">
+                            <span class="text-sm font-mono font-extrabold text-[#0F151D] tabular-nums">{{ (int)$profil->skor_prestasi }} <span class="text-xs font-normal text-[#5B6573]">/ 100</span></span>
+                            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white text-[#526991] border border-[#526991]/15">Dinilai Penyeleksi</span>
+                        </div>
+                        <p class="text-[11px] text-[#5B6573] mt-1">Terkunci untuk mencegah pemalsuan; dinilai Admin/Reviewer dari sertifikat yang Anda unggah.</p>
                     </div>
                 </div>
             </div>

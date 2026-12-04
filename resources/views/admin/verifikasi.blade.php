@@ -89,6 +89,69 @@
         </div>
     </div>
 
+    <!-- Penilaian Skor Prestasi (Preset Rubrik + Opsi A Input Angka 0-100) -->
+    <div data-motion="reveal" class="nomu-panel p-6 sm:p-7 mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+                <span class="nomu-label text-[#526991] block mb-1">Verifikasi Substantif · Anti-Pemalsuan</span>
+                <h3 class="text-base font-extrabold text-[#0F151D]">Penilaian Skor Prestasi (C4 · Bobot 10%)</h3>
+                <p class="text-xs text-[#5B6573] mt-0.5">Periksa sertifikat mahasiswa di atas, lalu pilih preset rubrik atau sesuaikan angka skor (0–100).</p>
+            </div>
+            <span class="px-3.5 py-1.5 rounded-full bg-[#E4EDFF] text-[#243C61] text-xs font-mono font-bold tabular-nums self-start sm:self-auto">
+                Skor Saat Ini: {{ (int) $pengajuan->profil->skor_prestasi }}
+            </span>
+        </div>
+
+        @php
+            $rubrikPresets = [
+                ['label' => 'Tidak Ada', 'val' => 0],
+                ['label' => 'Fakultas', 'val' => 30],
+                ['label' => 'Universitas', 'val' => 50],
+                ['label' => 'Regional', 'val' => 70],
+                ['label' => 'Nasional', 'val' => 85],
+                ['label' => 'Internasional', 'val' => 100],
+            ];
+        @endphp
+
+        <div class="mb-4">
+            <span class="nomu-label text-[#5B6573] block mb-2">Preset Rubrik Cepat (Klik untuk Isi Otomatis):</span>
+            <div class="flex flex-wrap gap-2">
+                @foreach($rubrikPresets as $preset)
+                    <button type="button"
+                        onclick="setAdminPrestasi({{ $preset['val'] }}, this)"
+                        data-preset-btn
+                        class="px-3.5 py-2 rounded-full text-xs font-semibold border border-[#0F151D]/10 bg-[#FFF9F6] hover:bg-[#E4EDFF] hover:border-[#526991]/30 text-[#0F151D] transition cursor-pointer">
+                        {{ $preset['label'] }} <span class="font-mono font-bold text-[#FF7448] ml-1">{{ $preset['val'] }}</span>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+
+        <form action="{{ route('reviewer.skor.prestasi', $pengajuan->id) }}" method="POST" class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+            @csrf
+            @method('PATCH')
+
+            <div class="flex-1">
+                <label for="admin-skor-prestasi" class="nomu-label text-[#0F151D] block mb-1.5">Skor Akhir Prestasi (0 – 100)</label>
+                <input id="admin-skor-prestasi" type="number" name="skor_prestasi" min="0" max="100" step="1" required
+                    value="{{ old('skor_prestasi', (int) $pengajuan->profil->skor_prestasi) }}"
+                    class="w-full px-4 py-3 rounded-full border border-[#0F151D]/12 bg-[#FFF9F6]/60 focus:bg-white focus:border-[#FF7448] text-sm font-mono font-bold focus:outline-none">
+                @error('skor_prestasi')
+                    <p class="text-xs text-[#B83209] mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <button type="submit" data-motion="pill-press" class="px-6 py-3 rounded-full bg-[#0F151D] hover:bg-[#FF7448] text-white font-bold text-sm transition cursor-pointer shrink-0">
+                Simpan Skor Prestasi
+            </button>
+        </form>
+
+        <p class="text-[11px] text-[#5B6573] mt-3 pt-3 border-t border-[#0F151D]/8">
+            <strong>Panduan Rubrik (Opsi A + Preset):</strong>
+            0 = Tanpa sertifikat · 30 = Fakultas · 50 = Universitas · 70 = Regional/Provinsi · 85 = Nasional · 100 = Internasional (dapat disesuaikan +5/+10 jika memiliki lebih dari satu prestasi).
+        </p>
+    </div>
+
     <!-- Penetapan Status Akhir -->
     <div data-motion="reveal" class="nomu-panel p-6 sm:p-7">
         <span class="nomu-label text-[#FF7448] block mb-1">Keputusan Tahap</span>
@@ -113,4 +176,19 @@
         </form>
     </div>
 </div>
+
+<script>
+    function setAdminPrestasi(val, btn) {
+        const input = document.getElementById('admin-skor-prestasi');
+        if (input) input.value = val;
+        document.querySelectorAll('[data-preset-btn]').forEach((el) => {
+            el.classList.remove('bg-[#E4EDFF]', 'border-[#526991]');
+            el.classList.add('bg-[#FFF9F6]');
+        });
+        if (btn) {
+            btn.classList.remove('bg-[#FFF9F6]');
+            btn.classList.add('bg-[#E4EDFF]', 'border-[#526991]');
+        }
+    }
+</script>
 @endsection

@@ -53,6 +53,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 Route::middleware(['auth', 'role:reviewer,admin'])->prefix('reviewer')->name('reviewer.')->group(function () {
     Route::get('/dashboard', [ReviewerController::class, 'dashboard'])->name('dashboard');
     Route::post('/beasiswa/{beasiswa}/hitung-saw', [ReviewerController::class, 'hitungSaw'])->name('hitung.saw');
+    Route::patch('/pengajuan/{pengajuan}/skor-prestasi', [ReviewerController::class, 'updateSkorPrestasi'])->name('skor.prestasi');
 });
 
 // Helper Setup Database Otomatis via Browser

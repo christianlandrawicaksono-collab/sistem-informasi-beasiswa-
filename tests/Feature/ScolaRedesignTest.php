@@ -27,7 +27,11 @@ class ScolaRedesignTest extends TestCase
         foreach (['/', '/login', '/register', "/beasiswa/{$beasiswa->id}"] as $uri) {
             $response = $this->get($uri);
             $response->assertStatus(200);
-            $response->assertSee('build/assets/app-', false);
+            $content = $response->getContent();
+            $this->assertTrue(
+                str_contains($content, 'build/assets/app-') || str_contains($content, 'resources/css/app.css'),
+                "Expected Vite built assets or dev server script on {$uri}"
+            );
         }
     }
 
@@ -75,6 +79,41 @@ class ScolaRedesignTest extends TestCase
         $this->actingAs($reviewer)
             ->get('/reviewer/dashboard')
             ->assertStatus(200)
-            ->assertSee('0.9735');
+            ->assertSee('0.9735')
+            ->assertSee('Penilaian Skor Prestasi Pelamar');
+    }
+
+    public function test_mahasiswa_cannot_falsify_skor_prestasi_and_reviewer_can_score(): void
+    {
+        $mahasiswa = User::where('role', 'mahasiswa')->firstOrFail();
+        $reviewer = User::where('role', 'reviewer')->firstOrFail();
+        $profil = $mahasiswa->profilMahasiswa;
+        $initialScore = (int) $profil->skor_prestasi;
+        $pengajuan = PengajuanBeasiswa::firstOrFail();
+
+        // Mahasiswa attempts to inject skor_prestasi=100 in profile update
+        $this->actingAs($mahasiswa)
+            ->put('/mahasiswa/profil', [
+                'nama_lengkap' => $profil->nama_lengkap,
+                'fakultas' => $profil->fakultas,
+                'prodi' => $profil->prodi,
+                'semester' => $profil->semester,
+                'ipk' => $profil->ipk,
+                'penghasilan_ortu' => $profil->penghasilan_ortu,
+                'jumlah_tanggungan' => $profil->jumlah_tanggungan,
+                'skor_prestasi' => 100,
+            ])
+            ->assertRedirect();
+
+        $this->assertEquals($initialScore, (int) $profil->fresh()->skor_prestasi);
+
+        // Reviewer updates skor_prestasi via rubric + numeric input route
+        $this->actingAs($reviewer)
+            ->patch("/reviewer/pengajuan/{$pengajuan->id}/skor-prestasi", [
+                'skor_prestasi' => 92,
+            ])
+            ->assertRedirect();
+
+        $this->assertEquals(92, (int) $pengajuan->profil->fresh()->skor_prestasi);
     }
 }

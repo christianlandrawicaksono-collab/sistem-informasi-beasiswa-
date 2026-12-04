@@ -6,6 +6,7 @@ use App\Models\Beasiswa;
 use App\Models\PengajuanBeasiswa;
 use App\Models\PenilaianSaw;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ReviewerController extends Controller
@@ -15,16 +16,41 @@ class ReviewerController extends Controller
         $beasiswas = Beasiswa::with('kriteria')->where('status', 'buka')->get();
         $beasiswaDipilih = $beasiswas->first();
 
-        $ranking = [];
+        $ranking = collect();
+        $pelamarList = collect();
         if ($beasiswaDipilih) {
             $ranking = PengajuanBeasiswa::with(['profil.user', 'penilaianSaw.kriteria'])
                 ->where('beasiswa_id', $beasiswaDipilih->id)
                 ->whereNotNull('total_skor_saw')
                 ->orderBy('total_skor_saw', 'desc')
                 ->get();
+
+            $pelamarList = PengajuanBeasiswa::with(['profil.user', 'berkas'])
+                ->where('beasiswa_id', $beasiswaDipilih->id)
+                ->latest()
+                ->get();
         }
 
-        return view('reviewer.dashboard', compact('beasiswas', 'beasiswaDipilih', 'ranking'));
+        return view('reviewer.dashboard', compact('beasiswas', 'beasiswaDipilih', 'ranking', 'pelamarList'));
+    }
+
+    /**
+     * Penetapan Skor Prestasi oleh Admin / Reviewer (Anti-Pemalsuan)
+     */
+    public function updateSkorPrestasi(Request $request, PengajuanBeasiswa $pengajuan): RedirectResponse
+    {
+        $validated = $request->validate([
+            'skor_prestasi' => ['required', 'numeric', 'min:0', 'max:100'],
+        ]);
+
+        $pengajuan->profil->update([
+            'skor_prestasi' => $validated['skor_prestasi'],
+        ]);
+
+        return back()->with(
+            'success',
+            'Skor prestasi ' . $pengajuan->profil->nama_lengkap . ' berhasil ditetapkan menjadi ' . (int) $validated['skor_prestasi'] . '. Klik "Hitung Ulang Skor SAW" untuk memperbarui peringkat.'
+        );
     }
 
     /**

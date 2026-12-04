@@ -69,7 +69,6 @@ class MahasiswaController extends Controller
             'ipk' => ['required', 'numeric', 'min:0.00', 'max:4.00'],
             'penghasilan_ortu' => ['required', 'numeric', 'min:0'],
             'jumlah_tanggungan' => ['required', 'integer', 'min:0'],
-            'skor_prestasi' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'alamat' => ['nullable', 'string'],
             'no_hp' => ['nullable', 'string', 'max:20'],
         ]);

@@ -53,11 +53,59 @@
 
 <!-- Data Pelamar Panel -->
 <div data-motion="reveal" class="nomu-panel overflow-hidden mb-8">
-    <div class="p-6 border-b border-[#0F151D]/8 flex justify-between items-center">
-        <div>
-            <span class="nomu-label text-[#FF7448] block">Antrean Pendaftaran</span>
-            <h2 class="text-base font-extrabold text-[#0F151D]">Data Pelamar Beasiswa</h2>
+    <div class="p-6 border-b border-[#0F151D]/8 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <span class="nomu-label text-[#FF7448] block">Antrean Pendaftaran</span>
+                <h2 class="text-base font-extrabold text-[#0F151D]">Data Pelamar Beasiswa</h2>
+            </div>
+            @if(($tidakMemenuhiCount ?? 0) > 0)
+                <a href="{{ route('admin.dashboard', ['kelayakan' => 'tidak_memenuhi']) }}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FFEAE3] text-[#B83209] text-xs font-bold hover:opacity-90 transition self-start sm:self-auto">
+                    <span>{{ $tidakMemenuhiCount }} Pelamar di Bawah Syarat IPK</span>
+                </a>
+            @endif
         </div>
+
+        <form action="{{ route('admin.dashboard') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-center">
+            <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Cari nama, NIM, atau no. daftar..."
+                class="w-full px-4 py-2.5 rounded-full border border-[#0F151D]/12 bg-[#FFF9F6]/80 focus:bg-white focus:border-[#FF7448] text-xs font-medium focus:outline-none">
+
+            <select name="beasiswa_id" aria-label="Filter program beasiswa" class="w-full px-3.5 py-2.5 rounded-full border border-[#0F151D]/12 bg-white text-xs font-semibold text-[#0F151D] focus:border-[#FF7448] focus:outline-none">
+                <option value="">Semua Program Beasiswa</option>
+                @foreach($beasiswas as $b)
+                    <option value="{{ $b->id }}" {{ (string) ($beasiswaId ?? '') === (string) $b->id ? 'selected' : '' }}>
+                        {{ $b->nama_program }} ({{ $b->pengajuan_count }})
+                    </option>
+                @endforeach
+            </select>
+
+            <select name="status_tahap" aria-label="Filter tahap pendaftaran" class="w-full px-3.5 py-2.5 rounded-full border border-[#0F151D]/12 bg-white text-xs font-semibold text-[#0F151D] focus:border-[#FF7448] focus:outline-none">
+                <option value="semua" {{ ($statusTahap ?? 'semua') === 'semua' ? 'selected' : '' }}>Semua Tahap</option>
+                <option value="draft" {{ ($statusTahap ?? '') === 'draft' ? 'selected' : '' }}>Draft</option>
+                <option value="submitted" {{ ($statusTahap ?? '') === 'submitted' ? 'selected' : '' }}>Submitted</option>
+                <option value="verifikasi_berkas" {{ ($statusTahap ?? '') === 'verifikasi_berkas' ? 'selected' : '' }}>Verifikasi Berkas</option>
+                <option value="seleksi_saw" {{ ($statusTahap ?? '') === 'seleksi_saw' ? 'selected' : '' }}>Seleksi SAW</option>
+                <option value="diterima" {{ ($statusTahap ?? '') === 'diterima' ? 'selected' : '' }}>Diterima</option>
+                <option value="ditolak" {{ ($statusTahap ?? '') === 'ditolak' ? 'selected' : '' }}>Ditolak</option>
+            </select>
+
+            <select name="kelayakan" aria-label="Filter kelayakan IPK" class="w-full px-3.5 py-2.5 rounded-full border border-[#0F151D]/12 bg-white text-xs font-semibold text-[#0F151D] focus:border-[#FF7448] focus:outline-none">
+                <option value="semua" {{ ($kelayakan ?? 'semua') === 'semua' ? 'selected' : '' }}>Semua Kelayakan IPK</option>
+                <option value="memenuhi" {{ ($kelayakan ?? '') === 'memenuhi' ? 'selected' : '' }}>Memenuhi Syarat IPK</option>
+                <option value="tidak_memenuhi" {{ ($kelayakan ?? '') === 'tidak_memenuhi' ? 'selected' : '' }}>Tidak Memenuhi IPK</option>
+            </select>
+
+            <div class="flex items-center gap-2">
+                <button type="submit" data-motion="pill-press" class="flex-1 px-4 py-2.5 rounded-full bg-[#0F151D] hover:bg-[#FF7448] text-white text-xs font-bold transition cursor-pointer">
+                    Terapkan
+                </button>
+                @if(($search ?? '') !== '' || ($beasiswaId ?? '') !== '' || ($statusTahap ?? 'semua') !== 'semua' || ($kelayakan ?? 'semua') !== 'semua')
+                    <a href="{{ route('admin.dashboard') }}" class="px-3.5 py-2.5 rounded-full bg-[#F1EBE9] hover:bg-[#E4EDFF] text-[#0F151D] text-xs font-bold transition">
+                        Reset
+                    </a>
+                @endif
+            </div>
+        </form>
     </div>
 
     <div class="overflow-x-auto">
@@ -74,13 +122,32 @@
             </thead>
             <tbody data-motion="table-stagger" class="divide-y divide-[#0F151D]/6">
                 @forelse($pelamars as $p)
+                    @php
+                        $isEligibleIpk = (float) $p->profil->ipk >= (float) $p->beasiswa->ipk_minimal;
+                        $totalBerkas = $p->berkas->count();
+                        $validBerkas = $p->berkas->where('status_verifikasi', 'valid')->count();
+                    @endphp
                     <tr class="hover:bg-[#FFF9F6]/60 transition">
                         <td class="px-6 py-4 font-mono text-xs font-bold text-[#0F151D]">
                             {{ $p->nomor_pendaftaran }}
                         </td>
                         <td class="px-6 py-4">
                             <span class="font-bold text-[#0F151D] block">{{ $p->profil->nama_lengkap }}</span>
-                            <span class="text-xs text-[#5B6573] font-mono">NIM {{ $p->profil->nim }} · IPK {{ number_format($p->profil->ipk, 2) }}</span>
+                            <span class="text-xs text-[#5B6573] font-mono block">NIM {{ $p->profil->nim }} · {{ $p->profil->prodi }} · IPK {{ number_format($p->profil->ipk, 2) }}</span>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                @if($isEligibleIpk)
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E5F3EE] text-[#237C65]">
+                                        Memenuhi IPK (&ge; {{ number_format($p->beasiswa->ipk_minimal, 2) }})
+                                    </span>
+                                @else
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFEAE3] text-[#B83209]">
+                                        IPK &lt; Min. {{ number_format($p->beasiswa->ipk_minimal, 2) }}
+                                    </span>
+                                @endif
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F1EBE9] text-[#5B6573]">
+                                    {{ $validBerkas }}/{{ $totalBerkas }} Berkas Valid
+                                </span>
+                            </div>
                         </td>
                         <td class="px-6 py-4 font-medium text-[#0F151D]">
                             {{ $p->beasiswa->nama_program }}

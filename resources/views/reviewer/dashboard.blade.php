@@ -23,6 +23,81 @@
     @endif
 </div>
 
+<!-- Pemilih Program Beasiswa & Filter Pemisahan Kriteria Pelamar -->
+@if($beasiswas->isNotEmpty())
+<div data-motion="reveal" class="nomu-panel p-5 sm:p-6 mb-6">
+    <form action="{{ route('reviewer.dashboard') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <div class="lg:col-span-2">
+            <label for="filter-beasiswa" class="nomu-label text-[#526991] block mb-1.5">Program Beasiswa</label>
+            <select id="filter-beasiswa" name="beasiswa_id" onchange="this.form.submit()" class="w-full px-4 py-2.5 rounded-full border border-[#0F151D]/12 bg-[#FFF9F6] text-xs font-bold text-[#0F151D] focus:border-[#FF7448] focus:outline-none">
+                @foreach($beasiswas as $b)
+                    <option value="{{ $b->id }}" {{ $beasiswaDipilih && $beasiswaDipilih->id === $b->id ? 'selected' : '' }}>
+                        {{ $b->nama_program }} ({{ $b->pengajuan_count }} pelamar · Min IPK {{ number_format($b->ipk_minimal, 2) }})
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label for="filter-kelayakan" class="nomu-label text-[#5B6573] block mb-1.5">Kelayakan IPK</label>
+            <select id="filter-kelayakan" name="kelayakan" class="w-full px-3.5 py-2.5 rounded-full border border-[#0F151D]/12 bg-white text-xs font-semibold text-[#0F151D] focus:border-[#FF7448] focus:outline-none">
+                <option value="semua" {{ $kelayakan === 'semua' ? 'selected' : '' }}>Semua Pelamar</option>
+                <option value="memenuhi" {{ $kelayakan === 'memenuhi' ? 'selected' : '' }}>Memenuhi Syarat IPK</option>
+                <option value="tidak_memenuhi" {{ $kelayakan === 'tidak_memenuhi' ? 'selected' : '' }}>Tidak Memenuhi IPK</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="filter-tahap" class="nomu-label text-[#5B6573] block mb-1.5">Tahap Berkas</label>
+            <select id="filter-tahap" name="status_tahap" class="w-full px-3.5 py-2.5 rounded-full border border-[#0F151D]/12 bg-white text-xs font-semibold text-[#0F151D] focus:border-[#FF7448] focus:outline-none">
+                <option value="semua" {{ $statusTahap === 'semua' ? 'selected' : '' }}>Semua Tahap</option>
+                <option value="verifikasi_berkas" {{ $statusTahap === 'verifikasi_berkas' ? 'selected' : '' }}>Lolos Verifikasi</option>
+                <option value="seleksi_saw" {{ $statusTahap === 'seleksi_saw' ? 'selected' : '' }}>Seleksi SAW</option>
+                <option value="submitted" {{ $statusTahap === 'submitted' ? 'selected' : '' }}>Menunggu Verifikasi</option>
+                <option value="diterima" {{ $statusTahap === 'diterima' ? 'selected' : '' }}>Diterima</option>
+                <option value="ditolak" {{ $statusTahap === 'ditolak' ? 'selected' : '' }}>Ditolak</option>
+            </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <div class="flex-1">
+                <label for="filter-prodi" class="nomu-label text-[#5B6573] block mb-1.5">Program Studi</label>
+                <select id="filter-prodi" name="prodi" class="w-full px-3.5 py-2.5 rounded-full border border-[#0F151D]/12 bg-white text-xs font-semibold text-[#0F151D] focus:border-[#FF7448] focus:outline-none">
+                    <option value="semua" {{ $prodi === 'semua' ? 'selected' : '' }}>Semua Prodi</option>
+                    @foreach($prodiOptions as $prodiOpt)
+                        <option value="{{ $prodiOpt }}" {{ $prodi === $prodiOpt ? 'selected' : '' }}>{{ $prodiOpt }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit" data-motion="pill-press" class="px-4 py-2.5 rounded-full bg-[#0F151D] hover:bg-[#FF7448] text-white text-xs font-bold transition cursor-pointer shrink-0">
+                Filter
+            </button>
+        </div>
+    </form>
+
+    @if($beasiswaDipilih)
+    <div class="mt-4 pt-4 border-t border-[#0F151D]/8 grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="px-3.5 py-2.5 rounded-2xl bg-[#FFF9F6] border border-[#0F151D]/6 flex items-center justify-between">
+            <span class="text-[#5B6573] font-medium">Total Pelamar</span>
+            <span class="font-mono font-extrabold text-[#0F151D] tabular-nums">{{ $stats['total'] }}</span>
+        </div>
+        <div class="px-3.5 py-2.5 rounded-2xl bg-[#E5F3EE]/60 border border-[#237C65]/15 flex items-center justify-between">
+            <span class="text-[#237C65] font-semibold">Siap SAW &amp; Terverifikasi</span>
+            <span class="font-mono font-extrabold text-[#237C65] tabular-nums">{{ $stats['siap_saw'] }}</span>
+        </div>
+        <div class="px-3.5 py-2.5 rounded-2xl bg-[#E4EDFF]/80 border border-[#526991]/15 flex items-center justify-between">
+            <span class="text-[#243C61] font-semibold">Belum Verifikasi</span>
+            <span class="font-mono font-extrabold text-[#243C61] tabular-nums">{{ $stats['belum_verifikasi'] }}</span>
+        </div>
+        <div class="px-3.5 py-2.5 rounded-2xl bg-[#FFEAE3]/80 border border-[#FF7448]/25 flex items-center justify-between">
+            <span class="text-[#B83209] font-semibold">IPK &lt; {{ number_format($beasiswaDipilih->ipk_minimal, 2) }}</span>
+            <span class="font-mono font-extrabold text-[#B83209] tabular-nums">{{ $stats['tidak_memenuhi_ipk'] }}</span>
+        </div>
+    </div>
+    @endif
+</div>
+@endif
+
 <!-- Panel Bobot Kriteria SAW -->
 @if($beasiswaDipilih && $beasiswaDipilih->kriteria->isNotEmpty())
 <div data-motion="reveal" class="nomu-panel p-6 sm:p-7 mb-8">
@@ -46,7 +121,7 @@
                     </span>
                 </div>
                 <h3 class="text-xs font-bold text-[#0F151D] mb-1">{{ $crit->nama_kriteria }}</h3>
-                <p class="text-2xl font-extrabold text-[#0F151D] font-mono tabular-nums">{{ $crit->bobot }}%</p>
+                <p class="text-2xl font-extrabold text-[#0F151D] font-mono tabular-nums">{{ (float) $crit->bobot }}%</p>
             </div>
         @endforeach
     </div>
@@ -55,25 +130,40 @@
 
 <!-- Panel Penilaian Skor Prestasi Pelamar (Anti-Pemalsuan: Preset + Input 0-100) -->
 @if($beasiswaDipilih && isset($pelamarList) && $pelamarList->isNotEmpty())
+@php
+    $c4Crit = $beasiswaDipilih->kriteria->firstWhere('kode_kriteria', 'C4');
+    $c4Weight = $c4Crit ? (int) $c4Crit->bobot : 10;
+    $ipkMinimal = (float) $beasiswaDipilih->ipk_minimal;
+@endphp
 <div data-motion="reveal" class="nomu-panel p-6 sm:p-7 mb-8">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-4 border-b border-[#0F151D]/8">
         <div>
             <span class="nomu-label text-[#FF7448] block">Verifikasi Substantif · Anti-Pemalsuan</span>
-            <h2 class="text-base font-extrabold text-[#0F151D]">Penilaian Skor Prestasi Pelamar (C4 · 10%)</h2>
+            <h2 class="text-base font-extrabold text-[#0F151D]">Penilaian Skor Prestasi Pelamar (C4 · {{ $c4Weight }}%)</h2>
             <p class="text-xs text-[#5B6573] mt-0.5">Skor prestasi hanya dapat ditetapkan oleh Admin/Reviewer. Pilih preset rubrik lalu sesuaikan nilai (0–100) jika perlu.</p>
         </div>
+        <span class="text-xs font-mono font-bold text-[#5B6573] self-start sm:self-auto">
+            {{ $pelamarList->count() }} kandidat ditampilkan
+        </span>
     </div>
 
     <div class="divide-y divide-[#0F151D]/6">
         @foreach($pelamarList as $pelamar)
             @php
                 $sertifikat = $pelamar->berkas->first(fn($b) => str_contains(strtolower($b->nama_dokumen), 'prestasi'));
+                $isEligibleIpk = (float) $pelamar->profil->ipk >= $ipkMinimal;
             @endphp
             <div class="py-4 first:pt-0 last:pb-0 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="font-bold text-sm text-[#0F151D]">{{ $pelamar->profil->nama_lengkap }}</span>
-                        <span class="text-[11px] font-mono text-[#5B6573]">{{ $pelamar->profil->nim }}</span>
+                        <span class="text-[11px] font-mono text-[#5B6573]">{{ $pelamar->profil->nim }} · {{ $pelamar->profil->prodi }} · IPK {{ number_format($pelamar->profil->ipk, 2) }}</span>
+                        @if($isEligibleIpk)
+                            <span class="px-2.5 py-0.5 rounded-full bg-[#E5F3EE] text-[#237C65] text-[10px] font-bold uppercase">Memenuhi IPK</span>
+                        @else
+                            <span class="px-2.5 py-0.5 rounded-full bg-[#FFEAE3] text-[#B83209] text-[10px] font-bold uppercase">IPK &lt; {{ number_format($ipkMinimal, 2) }}</span>
+                        @endif
+                        <span class="px-2.5 py-0.5 rounded-full bg-[#E4EDFF] text-[#243C61] text-[10px] font-bold uppercase">{{ str_replace('_', ' ', $pelamar->status_tahap) }}</span>
                         @if($sertifikat)
                             <a href="{{ route('berkas.lihat', $sertifikat->id) }}" target="_blank" class="px-2.5 py-0.5 rounded-full bg-[#E5F3EE] text-[#237C65] text-[11px] font-bold hover:underline">
                                 Buka Sertifikat &rarr;
@@ -149,6 +239,9 @@
                         $isOdd = $idx % 2 === 0;
                     @endphp
                     <tr class="border-t border-[#0F151D]/6 transition hover:bg-[#FFF9F6]/60">
+                        @php
+                            $rowEligibleIpk = $beasiswaDipilih ? ((float) $r->profil->ipk >= (float) $beasiswaDipilih->ipk_minimal) : true;
+                        @endphp
                         <td class="p-4 text-center {{ $isOdd ? 'bg-[#F8F9FB]' : '' }}">
                             @if($idx === 0)
                                 <span class="size-7 rounded-full bg-[#FF7448] text-white font-mono font-extrabold text-xs inline-flex items-center justify-center shadow-xs">01</span>
@@ -162,7 +255,19 @@
                         </td>
                         <td class="p-4 {{ $isOdd ? 'bg-[#F8F9FB]' : '' }}">
                             <span class="font-bold text-[#0F151D] block">{{ $r->profil->nama_lengkap }}</span>
-                            <span class="text-xs font-mono text-[#5B6573]">{{ $r->profil->nim }} · {{ $r->profil->prodi }}</span>
+                            <span class="text-xs font-mono text-[#5B6573] block">{{ $r->profil->nim }} · {{ $r->profil->prodi }}</span>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                @if(!$rowEligibleIpk)
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFEAE3] text-[#B83209]">
+                                        IPK &lt; Min {{ number_format($beasiswaDipilih->ipk_minimal, 2) }}
+                                    </span>
+                                @endif
+                                @if(in_array($r->status_tahap, ['draft', 'submitted'], true))
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F1EBE9] text-[#5B6573]">
+                                        Belum Verifikasi Admin
+                                    </span>
+                                @endif
+                            </div>
                         </td>
                         <td class="p-4 text-center font-mono text-xs font-semibold tabular-nums {{ $isOdd ? 'bg-[#F8F9FB]' : '' }}">
                             {{ number_format($r->profil->ipk, 2) }}

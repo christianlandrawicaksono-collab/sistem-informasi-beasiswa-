@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Beasiswa;
+use App\Models\KriteriaPenilaian;
 use App\Models\PengajuanBeasiswa;
 use App\Models\PenilaianSaw;
 use Illuminate\Http\RedirectResponse;
@@ -11,27 +12,133 @@ use Illuminate\View\View;
 
 class ReviewerController extends Controller
 {
-    public function dashboard(): View
+    private function ensureKriteriaExists(Beasiswa $beasiswa): void
     {
-        $beasiswas = Beasiswa::with('kriteria')->where('status', 'buka')->get();
-        $beasiswaDipilih = $beasiswas->first();
+        if ($beasiswa->kriteria->isNotEmpty()) {
+            return;
+        }
+
+        $kategori = strtolower((string) $beasiswa->kategori);
+        if (str_contains($kategori, 'ekonomi')) {
+            $defaults = [
+                ['kode' => 'C1', 'nama' => 'IPK', 'bobot' => 20.00, 'sifat' => 'benefit'],
+                ['kode' => 'C2', 'nama' => 'Penghasilan Orang Tua', 'bobot' => 45.00, 'sifat' => 'cost'],
+                ['kode' => 'C3', 'nama' => 'Jumlah Tanggungan', 'bobot' => 25.00, 'sifat' => 'benefit'],
+                ['kode' => 'C4', 'nama' => 'Skor Prestasi', 'bobot' => 10.00, 'sifat' => 'benefit'],
+            ];
+        } elseif (str_contains($kategori, 'eksternal')) {
+            $defaults = [
+                ['kode' => 'C1', 'nama' => 'IPK', 'bobot' => 35.00, 'sifat' => 'benefit'],
+                ['kode' => 'C2', 'nama' => 'Penghasilan Orang Tua', 'bobot' => 20.00, 'sifat' => 'cost'],
+                ['kode' => 'C3', 'nama' => 'Jumlah Tanggungan', 'bobot' => 15.00, 'sifat' => 'benefit'],
+                ['kode' => 'C4', 'nama' => 'Skor Prestasi', 'bobot' => 30.00, 'sifat' => 'benefit'],
+            ];
+        } else {
+            $defaults = [
+                ['kode' => 'C1', 'nama' => 'IPK', 'bobot' => 40.00, 'sifat' => 'benefit'],
+                ['kode' => 'C2', 'nama' => 'Penghasilan Orang Tua', 'bobot' => 30.00, 'sifat' => 'cost'],
+                ['kode' => 'C3', 'nama' => 'Jumlah Tanggungan', 'bobot' => 20.00, 'sifat' => 'benefit'],
+                ['kode' => 'C4', 'nama' => 'Skor Prestasi', 'bobot' => 10.00, 'sifat' => 'benefit'],
+            ];
+        }
+
+        foreach ($defaults as $item) {
+            KriteriaPenilaian::create([
+                'beasiswa_id' => $beasiswa->id,
+                'kode_kriteria' => $item['kode'],
+                'nama_kriteria' => $item['nama'],
+                'bobot' => $item['bobot'],
+                'sifat' => $item['sifat'],
+            ]);
+        }
+
+        $beasiswa->load('kriteria');
+    }
+
+    public function dashboard(Request $request): View
+    {
+        $beasiswas = Beasiswa::with('kriteria')
+            ->withCount('pengajuan')
+            ->where('status', 'buka')
+            ->get();
+
+        $selectedId = $request->integer('beasiswa_id');
+        $beasiswaDipilih = $selectedId
+            ? ($beasiswas->firstWhere('id', $selectedId) ?? $beasiswas->first())
+            : $beasiswas->first();
+
+        $kelayakan = $request->input('kelayakan', 'semua');
+        $statusTahap = $request->input('status_tahap', 'semua');
+        $prodi = $request->input('prodi', 'semua');
 
         $ranking = collect();
         $pelamarList = collect();
-        if ($beasiswaDipilih) {
-            $ranking = PengajuanBeasiswa::with(['profil.user', 'penilaianSaw.kriteria'])
-                ->where('beasiswa_id', $beasiswaDipilih->id)
-                ->whereNotNull('total_skor_saw')
-                ->orderBy('total_skor_saw', 'desc')
-                ->get();
+        $prodiOptions = collect();
+        $stats = [
+            'total' => 0,
+            'siap_saw' => 0,
+            'belum_verifikasi' => 0,
+            'tidak_memenuhi_ipk' => 0,
+        ];
 
-            $pelamarList = PengajuanBeasiswa::with(['profil.user', 'berkas'])
+        if ($beasiswaDipilih) {
+            $this->ensureKriteriaExists($beasiswaDipilih);
+
+            $allPelamar = PengajuanBeasiswa::with(['profil.user', 'berkas', 'penilaianSaw.kriteria'])
                 ->where('beasiswa_id', $beasiswaDipilih->id)
                 ->latest()
                 ->get();
+
+            $ipkMin = (float) $beasiswaDipilih->ipk_minimal;
+
+            $stats = [
+                'total' => $allPelamar->count(),
+                'siap_saw' => $allPelamar->filter(fn ($p) => $p->profil && (float) $p->profil->ipk >= $ipkMin && in_array($p->status_tahap, ['verifikasi_berkas', 'seleksi_saw', 'diterima'], true))->count(),
+                'belum_verifikasi' => $allPelamar->filter(fn ($p) => $p->profil && (float) $p->profil->ipk >= $ipkMin && in_array($p->status_tahap, ['draft', 'submitted'], true))->count(),
+                'tidak_memenuhi_ipk' => $allPelamar->filter(fn ($p) => $p->profil && (float) $p->profil->ipk < $ipkMin)->count(),
+            ];
+
+            $prodiOptions = $allPelamar->pluck('profil.prodi')->filter()->unique()->sort()->values();
+
+            $applyFilters = function ($collection) use ($kelayakan, $statusTahap, $prodi, $ipkMin) {
+                return $collection->filter(function ($p) use ($kelayakan, $statusTahap, $prodi, $ipkMin) {
+                    if (!$p->profil) {
+                        return false;
+                    }
+                    $isEligible = (float) $p->profil->ipk >= $ipkMin;
+                    if ($kelayakan === 'memenuhi' && !$isEligible) {
+                        return false;
+                    }
+                    if ($kelayakan === 'tidak_memenuhi' && $isEligible) {
+                        return false;
+                    }
+                    if ($statusTahap !== 'semua' && $p->status_tahap !== $statusTahap) {
+                        return false;
+                    }
+                    if ($prodi !== 'semua' && $p->profil->prodi !== $prodi) {
+                        return false;
+                    }
+                    return true;
+                })->values();
+            };
+
+            $pelamarList = $applyFilters($allPelamar);
+            $ranking = $applyFilters(
+                $allPelamar->whereNotNull('total_skor_saw')->sortByDesc('total_skor_saw')->values()
+            );
         }
 
-        return view('reviewer.dashboard', compact('beasiswas', 'beasiswaDipilih', 'ranking', 'pelamarList'));
+        return view('reviewer.dashboard', compact(
+            'beasiswas',
+            'beasiswaDipilih',
+            'ranking',
+            'pelamarList',
+            'prodiOptions',
+            'stats',
+            'kelayakan',
+            'statusTahap',
+            'prodi'
+        ));
     }
 
     /**
@@ -59,16 +166,34 @@ class ReviewerController extends Controller
     public function hitungSaw(Beasiswa $beasiswa): RedirectResponse
     {
         $beasiswa->load('kriteria');
+        $this->ensureKriteriaExists($beasiswa);
         $kriterias = $beasiswa->kriteria;
 
-        // Ambil semua pelamar yang minimal sudah diverifikasi berkasnya atau sedang diseleksi
-        $pelamars = PengajuanBeasiswa::with('profil')
+        // Ambil kandidat aktif dan pisahkan berdasarkan syarat IPK minimal beasiswa
+        $kandidats = PengajuanBeasiswa::with('profil')
             ->where('beasiswa_id', $beasiswa->id)
-            ->whereIn('status_tahap', ['submitted', 'verifikasi_berkas', 'seleksi_saw'])
+            ->whereIn('status_tahap', ['submitted', 'verifikasi_berkas', 'seleksi_saw', 'diterima'])
             ->get();
 
+        $ipkMin = (float) $beasiswa->ipk_minimal;
+        $pelamars = $kandidats->filter(fn ($p) => $p->profil && (float) $p->profil->ipk >= $ipkMin)->values();
+        $tidakEligible = $kandidats->reject(fn ($p) => $p->profil && (float) $p->profil->ipk >= $ipkMin)->values();
+
+        // Bersihkan skor SAW lama milik kandidat yang tidak memenuhi IPK minimal (kecuali yang sudah terlanjur berstatus diterima)
+        foreach ($tidakEligible as $gagal) {
+            if ($gagal->status_tahap !== 'diterima') {
+                PenilaianSaw::where('pengajuan_id', $gagal->id)->delete();
+                $gagal->update([
+                    'total_skor_saw' => null,
+                    'peringkat' => null,
+                ]);
+            }
+        }
+
         if ($pelamars->isEmpty()) {
-            return back()->with('error', 'Belum ada data pelamar yang siap dihitung untuk beasiswa ini.');
+            return redirect()
+                ->route('reviewer.dashboard', ['beasiswa_id' => $beasiswa->id])
+                ->with('error', 'Belum ada pelamar yang memenuhi syarat IPK minimal (' . number_format($ipkMin, 2) . ') untuk dihitung SAW.');
         }
 
         // 1. Siapkan Nilai Asli (Matriks Keputusan X)
@@ -128,7 +253,7 @@ class ReviewerController extends Controller
 
             $pelamar->update([
                 'total_skor_saw' => $totalSkor,
-                'status_tahap' => 'seleksi_saw',
+                'status_tahap' => $pelamar->status_tahap === 'diterima' ? 'diterima' : 'seleksi_saw',
             ]);
         }
 
@@ -143,6 +268,13 @@ class ReviewerController extends Controller
             $item->update(['peringkat' => $rank++]);
         }
 
-        return back()->with('success', 'Perhitungan algoritma Simple Additive Weighting (SAW) berhasil! ' . count($pelamars) . ' pelamar telah dirangking secara objektif.');
+        $msg = 'Perhitungan algoritma SAW berhasil! ' . $pelamars->count() . ' kandidat eligible telah dirangking secara objektif.';
+        if ($tidakEligible->isNotEmpty()) {
+            $msg .= ' (' . $tidakEligible->count() . ' pelamar dengan IPK di bawah ' . number_format($ipkMin, 2) . ' dilewati).';
+        }
+
+        return redirect()
+            ->route('reviewer.dashboard', ['beasiswa_id' => $beasiswa->id])
+            ->with('success', $msg);
     }
 }

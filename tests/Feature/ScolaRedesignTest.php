@@ -163,4 +163,118 @@ class ScolaRedesignTest extends TestCase
         $this->actingAs($otherMahasiswa)->get("/mahasiswa/pengajuan/{$otherPengajuan->id}/berkas")->assertStatus(200)->assertSee('PNG');
         $this->actingAs($admin)->get("/admin/verifikasi/{$otherPengajuan->id}")->assertStatus(200)->assertSee('PNG');
     }
+
+    public function test_reviewer_can_switch_beasiswa_filter_and_exclude_ineligible_ipk(): void
+    {
+        $reviewer = User::where('role', 'reviewer')->firstOrFail();
+        $beasiswas = Beasiswa::all();
+        $b1 = $beasiswas->first();
+        $b2 = $beasiswas->skip(1)->firstOrFail();
+
+        // Switching to b2 (Bantuan Ekonomi) shows its seeded criteria (45% C2)
+        $this->actingAs($reviewer)
+            ->get("/reviewer/dashboard?beasiswa_id={$b2->id}")
+            ->assertStatus(200)
+            ->assertSee($b2->nama_program)
+            ->assertSee('45%');
+
+        // Create an ineligible student (IPK 3.20 < 3.50 for b1)
+        $ineligibleUser = User::create([
+            'name' => 'Venty Mahasiswa',
+            'username' => '24.N1.0009',
+            'email' => 'venty@student.unika.ac.id',
+            'password' => bcrypt('password'),
+            'role' => 'mahasiswa',
+        ]);
+        $ineligibleProfil = ProfilMahasiswa::create([
+            'user_id' => $ineligibleUser->id,
+            'nim' => '24.N1.0009',
+            'nama_lengkap' => 'Venty Mahasiswa',
+            'fakultas' => 'Ilmu Komputer',
+            'prodi' => 'Teknik Informatika',
+            'semester' => 4,
+            'ipk' => 3.20,
+            'penghasilan_ortu' => 2000000,
+            'jumlah_tanggungan' => 3,
+            'skor_prestasi' => 30,
+        ]);
+        $ineligiblePengajuan = PengajuanBeasiswa::create([
+            'profil_id' => $ineligibleProfil->id,
+            'beasiswa_id' => $b1->id,
+            'nomor_pendaftaran' => 'SCL-LOW-001',
+            'status_tahap' => 'submitted',
+            'tgl_pengajuan' => now(),
+        ]);
+
+        // Run SAW calculation for b1: ineligible applicant must remain unranked (null)
+        $this->actingAs($reviewer)
+            ->post("/reviewer/beasiswa/{$b1->id}/hitung-saw")
+            ->assertRedirect("/reviewer/dashboard?beasiswa_id={$b1->id}");
+
+        $this->assertNull($ineligiblePengajuan->fresh()->total_skor_saw);
+
+        // Filtering kelayakan=tidak_memenuhi shows Venty, kelayakan=memenuhi hides Venty
+        $this->actingAs($reviewer)
+            ->get("/reviewer/dashboard?beasiswa_id={$b1->id}&kelayakan=tidak_memenuhi")
+            ->assertStatus(200)
+            ->assertSee('Venty Mahasiswa')
+            ->assertDontSee('Christian Landra Wicaksono');
+
+        $this->actingAs($reviewer)
+            ->get("/reviewer/dashboard?beasiswa_id={$b1->id}&kelayakan=memenuhi")
+            ->assertStatus(200)
+            ->assertSee('Christian Landra Wicaksono')
+            ->assertDontSee('Venty Mahasiswa');
+    }
+
+    public function test_admin_can_filter_applicants_and_cannot_approve_below_ipk_minimal(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $b1 = Beasiswa::firstOrFail();
+
+        $lowUser = User::create([
+            'name' => 'Budi IPK Rendah',
+            'username' => '24.N1.0099',
+            'email' => 'budi.low@student.unika.ac.id',
+            'password' => bcrypt('password'),
+            'role' => 'mahasiswa',
+        ]);
+        $lowProfil = ProfilMahasiswa::create([
+            'user_id' => $lowUser->id,
+            'nim' => '24.N1.0099',
+            'nama_lengkap' => 'Budi IPK Rendah',
+            'fakultas' => 'Ekonomi',
+            'prodi' => 'Manajemen',
+            'semester' => 4,
+            'ipk' => 2.95,
+            'penghasilan_ortu' => 1500000,
+            'jumlah_tanggungan' => 2,
+            'skor_prestasi' => 20,
+        ]);
+        $lowPengajuan = PengajuanBeasiswa::create([
+            'profil_id' => $lowProfil->id,
+            'beasiswa_id' => $b1->id,
+            'nomor_pendaftaran' => 'SCL-ADM-099',
+            'status_tahap' => 'submitted',
+            'tgl_pengajuan' => now(),
+        ]);
+
+        // Filter search & kelayakan=tidak_memenuhi on Admin dashboard
+        $this->actingAs($admin)
+            ->get('/admin/dashboard?kelayakan=tidak_memenuhi&search=Budi')
+            ->assertStatus(200)
+            ->assertSee('Budi IPK Rendah')
+            ->assertDontSee('Christian Landra Wicaksono');
+
+        // Admin cannot set 'diterima' when IPK < ipk_minimal
+        $this->actingAs($admin)
+            ->patch("/admin/pengajuan/{$lowPengajuan->id}/status", [
+                'status_tahap' => 'diterima',
+                'catatan_admin' => 'Coba luluskan',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertEquals('submitted', $lowPengajuan->fresh()->status_tahap);
+    }
 }

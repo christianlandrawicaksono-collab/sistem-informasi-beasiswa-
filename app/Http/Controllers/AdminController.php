@@ -12,20 +12,68 @@ use Illuminate\View\View;
 
 class AdminController extends Controller
 {
-    public function dashboard(): View
+    public function dashboard(Request $request): View
     {
         $totalPelamar = PengajuanBeasiswa::count();
         $perluVerifikasi = BerkasSyarat::where('status_verifikasi', 'pending')->count();
         $terverifikasi = PengajuanBeasiswa::whereIn('status_tahap', ['verifikasi_berkas', 'seleksi_saw', 'diterima'])->count();
         $totalKuota = Beasiswa::where('status', 'buka')->sum('kuota');
 
-        $pelamars = PengajuanBeasiswa::with(['profil.user', 'beasiswa', 'berkas'])
-            ->latest()
-            ->paginate(10);
+        $search = trim((string) $request->input('search', ''));
+        $beasiswaId = $request->input('beasiswa_id', '');
+        $statusTahap = $request->input('status_tahap', 'semua');
+        $kelayakan = $request->input('kelayakan', 'semua');
 
+        $query = PengajuanBeasiswa::with(['profil.user', 'beasiswa', 'berkas']);
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('nomor_pendaftaran', 'like', "%{$search}%")
+                    ->orWhereHas('profil', function ($pq) use ($search) {
+                        $pq->where('nama_lengkap', 'like', "%{$search}%")
+                            ->orWhere('nim', 'like', "%{$search}%")
+                            ->orWhere('prodi', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if ($beasiswaId !== '' && $beasiswaId !== 'semua') {
+            $query->where('beasiswa_id', (int) $beasiswaId);
+        }
+
+        if ($statusTahap !== 'semua') {
+            $query->where('status_tahap', $statusTahap);
+        }
+
+        if ($kelayakan === 'memenuhi') {
+            $query->whereHas('profil', function ($pq) {
+                $pq->whereRaw('profil_mahasiswas.ipk >= (SELECT ipk_minimal FROM beasiswas WHERE beasiswas.id = pengajuan_beasiswas.beasiswa_id)');
+            });
+        } elseif ($kelayakan === 'tidak_memenuhi') {
+            $query->whereHas('profil', function ($pq) {
+                $pq->whereRaw('profil_mahasiswas.ipk < (SELECT ipk_minimal FROM beasiswas WHERE beasiswas.id = pengajuan_beasiswas.beasiswa_id)');
+            });
+        }
+
+        $pelamars = $query->latest()->paginate(10)->withQueryString();
         $beasiswas = Beasiswa::withCount('pengajuan')->get();
+        $tidakMemenuhiCount = PengajuanBeasiswa::whereHas('profil', function ($pq) {
+            $pq->whereRaw('profil_mahasiswas.ipk < (SELECT ipk_minimal FROM beasiswas WHERE beasiswas.id = pengajuan_beasiswas.beasiswa_id)');
+        })->count();
 
-        return view('admin.dashboard', compact('totalPelamar', 'perluVerifikasi', 'terverifikasi', 'totalKuota', 'pelamars', 'beasiswas'));
+        return view('admin.dashboard', compact(
+            'totalPelamar',
+            'perluVerifikasi',
+            'terverifikasi',
+            'totalKuota',
+            'pelamars',
+            'beasiswas',
+            'search',
+            'beasiswaId',
+            'statusTahap',
+            'kelayakan',
+            'tidakMemenuhiCount'
+        ));
     }
 
     public function beasiswaIndex(): View
@@ -78,7 +126,7 @@ class AdminController extends Controller
 
     public function verifikasiBerkas(PengajuanBeasiswa $pengajuan): View
     {
-        $pengajuan->load(['profil.user', 'beasiswa', 'berkas']);
+        $pengajuan->load(['profil.user', 'beasiswa.kriteria', 'berkas']);
         return view('admin.verifikasi', compact('pengajuan'));
     }
 
@@ -112,6 +160,17 @@ class AdminController extends Controller
             'status_tahap' => ['required', 'in:diterima,ditolak,seleksi_saw'],
             'catatan_admin' => ['nullable', 'string'],
         ]);
+
+        $pengajuan->load(['profil', 'beasiswa']);
+        $ipk = (float) ($pengajuan->profil->ipk ?? 0);
+        $ipkMin = (float) ($pengajuan->beasiswa->ipk_minimal ?? 0);
+
+        if ($request->status_tahap === 'diterima' && $ipk < $ipkMin) {
+            return back()->with(
+                'error',
+                'Tidak dapat menetapkan DITERIMA: IPK mahasiswa (' . number_format($ipk, 2) . ') di bawah syarat minimal program (' . number_format($ipkMin, 2) . ').'
+            );
+        }
 
         $pengajuan->update([
             'status_tahap' => $request->status_tahap,

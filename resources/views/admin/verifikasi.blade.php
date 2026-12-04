@@ -20,6 +20,19 @@
     </div>
 
     <!-- Info Mahasiswa -->
+    @php
+        $isEligibleIpk = (float) $pengajuan->profil->ipk >= (float) $pengajuan->beasiswa->ipk_minimal;
+        $c4Crit = $pengajuan->beasiswa->kriteria->firstWhere('kode_kriteria', 'C4');
+        $c4Weight = $c4Crit ? (int) $c4Crit->bobot : 10;
+    @endphp
+    @if(!$isEligibleIpk)
+        <div data-motion="hero-item" class="mb-5 p-4 rounded-[20px] bg-[#FFEAE3] border border-[#FF7448]/35 text-xs text-[#B83209] flex items-start gap-3">
+            <span class="font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white text-[#B83209] shrink-0">Tidak Eligible IPK</span>
+            <p class="leading-relaxed">
+                IPK mahasiswa (<strong>{{ number_format($pengajuan->profil->ipk, 2) }}</strong>) berada di bawah syarat minimal <strong>{{ $pengajuan->beasiswa->nama_program }}</strong> (<strong>{{ number_format($pengajuan->beasiswa->ipk_minimal, 2) }}</strong>). Sistem melarang penetapan status <strong>Diterima</strong> untuk kandidat ini.
+            </p>
+        </div>
+    @endif
     <div data-motion="hero-item" class="nomu-card p-6 mb-6 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
         <div>
             <span class="nomu-label text-[#5B6573] block mb-1">Mahasiswa</span>
@@ -102,7 +115,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div>
                 <span class="nomu-label text-[#526991] block mb-1">Verifikasi Substantif · Anti-Pemalsuan</span>
-                <h3 class="text-base font-extrabold text-[#0F151D]">Penilaian Skor Prestasi (C4 · Bobot 10%)</h3>
+                <h3 class="text-base font-extrabold text-[#0F151D]">Penilaian Skor Prestasi (C4 · Bobot {{ $c4Weight }}%)</h3>
                 <p class="text-xs text-[#5B6573] mt-0.5">Periksa sertifikat mahasiswa di atas, lalu pilih preset rubrik atau sesuaikan angka skor (0–100).</p>
             </div>
             <span class="px-3.5 py-1.5 rounded-full bg-[#E4EDFF] text-[#243C61] text-xs font-mono font-bold tabular-nums self-start sm:self-auto">

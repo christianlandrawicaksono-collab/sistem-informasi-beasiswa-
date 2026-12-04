@@ -146,22 +146,38 @@ class DatabaseSeeder extends Seeder
             'status' => 'buka',
         ]);
 
-        // 5. Kriteria Penilaian SAW untuk Beasiswa Prestasi Akademik
-        $kriterias = [
-            ['kode' => 'C1', 'nama' => 'IPK', 'bobot' => 40.00, 'sifat' => 'benefit'],
-            ['kode' => 'C2', 'nama' => 'Penghasilan Orang Tua', 'bobot' => 30.00, 'sifat' => 'cost'],
-            ['kode' => 'C3', 'nama' => 'Jumlah Tanggungan', 'bobot' => 20.00, 'sifat' => 'benefit'],
-            ['kode' => 'C4', 'nama' => 'Skor Prestasi', 'bobot' => 10.00, 'sifat' => 'benefit'],
+        // 5. Kriteria Penilaian SAW untuk seluruh program beasiswa
+        $kriteriaPerBeasiswa = [
+            $b1->id => [
+                ['kode' => 'C1', 'nama' => 'IPK', 'bobot' => 40.00, 'sifat' => 'benefit'],
+                ['kode' => 'C2', 'nama' => 'Penghasilan Orang Tua', 'bobot' => 30.00, 'sifat' => 'cost'],
+                ['kode' => 'C3', 'nama' => 'Jumlah Tanggungan', 'bobot' => 20.00, 'sifat' => 'benefit'],
+                ['kode' => 'C4', 'nama' => 'Skor Prestasi', 'bobot' => 10.00, 'sifat' => 'benefit'],
+            ],
+            $b2->id => [
+                ['kode' => 'C1', 'nama' => 'IPK', 'bobot' => 20.00, 'sifat' => 'benefit'],
+                ['kode' => 'C2', 'nama' => 'Penghasilan Orang Tua', 'bobot' => 45.00, 'sifat' => 'cost'],
+                ['kode' => 'C3', 'nama' => 'Jumlah Tanggungan', 'bobot' => 25.00, 'sifat' => 'benefit'],
+                ['kode' => 'C4', 'nama' => 'Skor Prestasi', 'bobot' => 10.00, 'sifat' => 'benefit'],
+            ],
+            $b3->id => [
+                ['kode' => 'C1', 'nama' => 'IPK', 'bobot' => 35.00, 'sifat' => 'benefit'],
+                ['kode' => 'C2', 'nama' => 'Penghasilan Orang Tua', 'bobot' => 20.00, 'sifat' => 'cost'],
+                ['kode' => 'C3', 'nama' => 'Jumlah Tanggungan', 'bobot' => 15.00, 'sifat' => 'benefit'],
+                ['kode' => 'C4', 'nama' => 'Skor Prestasi', 'bobot' => 30.00, 'sifat' => 'benefit'],
+            ],
         ];
 
-        foreach ($kriterias as $k) {
-            KriteriaPenilaian::create([
-                'beasiswa_id' => $b1->id,
-                'kode_kriteria' => $k['kode'],
-                'nama_kriteria' => $k['nama'],
-                'bobot' => $k['bobot'],
-                'sifat' => $k['sifat'],
-            ]);
+        foreach ($kriteriaPerBeasiswa as $beasiswaId => $kriterias) {
+            foreach ($kriterias as $k) {
+                KriteriaPenilaian::create([
+                    'beasiswa_id' => $beasiswaId,
+                    'kode_kriteria' => $k['kode'],
+                    'nama_kriteria' => $k['nama'],
+                    'bobot' => $k['bobot'],
+                    'sifat' => $k['sifat'],
+                ]);
+            }
         }
 
         // 6. Dummy Pendaftaran untuk Mahasiswa pertama (Christian)

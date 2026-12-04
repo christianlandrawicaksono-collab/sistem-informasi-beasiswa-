@@ -42,21 +42,33 @@
             </div>
 
             <div class="p-5 rounded-[22px] bg-[#E4EDFF]/45 border border-[#526991]/15">
-                <h2 class="nomu-label text-[#243C61] mb-4 pb-2 border-b border-[#526991]/15">02 · Parameter Kriteria Seleksi (SAW)</h2>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-2 border-b border-[#526991]/15">
+                    <h2 class="nomu-label text-[#243C61]">02 · Parameter Kriteria Seleksi (SAW)</h2>
+                    @if($isSawLocked ?? false)
+                        <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#FFEAE3] text-[#B83209]">
+                            Terkunci · Berkas Sudah Diverifikasi
+                        </span>
+                    @endif
+                </div>
+                @if($isSawLocked ?? false)
+                    <p class="text-xs text-[#B83209] bg-[#FFEAE3]/70 px-3.5 py-2.5 rounded-xl mb-4 font-medium">
+                        Parameter SAW (IPK, Penghasilan Orang Tua, Tanggungan) dikunci karena pengajuan Anda sedang/sudah diverifikasi. Hubungi Admin bila perlu koreksi sesuai KHS/Slip Gaji.
+                    </p>
+                @endif
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="prof-ipk" class="block text-xs font-bold text-[#0F151D] mb-1.5">IPK Terakhir (C1 · 40%)</label>
-                        <input id="prof-ipk" type="number" step="0.01" min="0" max="4.00" name="ipk" value="{{ old('ipk', $profil->ipk) }}" required class="w-full px-4 py-2.5 rounded-2xl border border-[#0F151D]/12 bg-white text-sm font-mono focus:border-[#FF7448] focus:outline-none">
+                        <input id="prof-ipk" type="number" step="0.01" min="0" max="4.00" name="ipk" value="{{ old('ipk', $profil->ipk) }}" {{ ($isSawLocked ?? false) ? 'disabled' : 'required' }} class="w-full px-4 py-2.5 rounded-2xl border border-[#0F151D]/12 {{ ($isSawLocked ?? false) ? 'bg-[#F1EBE9] text-[#5B6573]' : 'bg-white focus:border-[#FF7448]' }} text-sm font-mono focus:outline-none">
                         <p class="text-[11px] text-[#5B6573] mt-1">Skala 0.00 – 4.00 sesuai KHS</p>
                     </div>
                     <div>
                         <label for="prof-gaji" class="block text-xs font-bold text-[#0F151D] mb-1.5">Penghasilan Orang Tua (C2 · 30%)</label>
-                        <input id="prof-gaji" type="number" step="1000" name="penghasilan_ortu" value="{{ old('penghasilan_ortu', (int)$profil->penghasilan_ortu) }}" required class="w-full px-4 py-2.5 rounded-2xl border border-[#0F151D]/12 bg-white text-sm font-mono focus:border-[#FF7448] focus:outline-none">
+                        <input id="prof-gaji" type="number" step="1000" name="penghasilan_ortu" value="{{ old('penghasilan_ortu', (int)$profil->penghasilan_ortu) }}" {{ ($isSawLocked ?? false) ? 'disabled' : 'required' }} class="w-full px-4 py-2.5 rounded-2xl border border-[#0F151D]/12 {{ ($isSawLocked ?? false) ? 'bg-[#F1EBE9] text-[#5B6573]' : 'bg-white focus:border-[#FF7448]' }} text-sm font-mono focus:outline-none">
                         <p class="text-[11px] text-[#5B6573] mt-1">Total pendapatan bulanan (Rp)</p>
                     </div>
                     <div>
                         <label for="prof-tanggungan" class="block text-xs font-bold text-[#0F151D] mb-1.5">Jumlah Tanggungan (C3 · 20%)</label>
-                        <input id="prof-tanggungan" type="number" name="jumlah_tanggungan" value="{{ old('jumlah_tanggungan', $profil->jumlah_tanggungan) }}" required min="0" max="15" class="w-full px-4 py-2.5 rounded-2xl border border-[#0F151D]/12 bg-white text-sm font-mono focus:border-[#FF7448] focus:outline-none">
+                        <input id="prof-tanggungan" type="number" name="jumlah_tanggungan" value="{{ old('jumlah_tanggungan', $profil->jumlah_tanggungan) }}" {{ ($isSawLocked ?? false) ? 'disabled' : 'required' }} min="0" max="15" class="w-full px-4 py-2.5 rounded-2xl border border-[#0F151D]/12 {{ ($isSawLocked ?? false) ? 'bg-[#F1EBE9] text-[#5B6573]' : 'bg-white focus:border-[#FF7448]' }} text-sm font-mono focus:outline-none">
                     </div>
                     <div>
                         <span class="block text-xs font-bold text-[#0F151D] mb-1.5">Skor Prestasi (C4 · 10%)</span>

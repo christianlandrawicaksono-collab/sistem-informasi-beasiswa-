@@ -102,8 +102,89 @@ class AdminController extends Controller
         ]);
 
         $beasiswa = Beasiswa::create($validated);
+        $this->seedDefaultKriteriaIfEmpty($beasiswa);
 
-        // Standar default kriteria SAW untuk beasiswa baru
+        return redirect()->route('admin.beasiswa.index')->with('success', 'Program beasiswa berhasil ditambahkan!');
+    }
+
+    public function beasiswaEdit(Beasiswa $beasiswa): View
+    {
+        $beasiswa->load('kriteria');
+        $this->seedDefaultKriteriaIfEmpty($beasiswa);
+
+        return view('admin.beasiswa.edit', compact('beasiswa'));
+    }
+
+    public function beasiswaUpdate(Request $request, Beasiswa $beasiswa): RedirectResponse
+    {
+        $validated = $request->validate([
+            'nama_program' => ['required', 'string', 'max:255'],
+            'kategori' => ['required', 'string', 'max:100'],
+            'penyelenggara' => ['required', 'string', 'max:255'],
+            'kuota' => ['required', 'integer', 'min:1'],
+            'tgl_buka' => ['required', 'date'],
+            'tgl_tutup' => ['required', 'date', 'after_or_equal:tgl_buka'],
+            'ipk_minimal' => ['required', 'numeric', 'min:0', 'max:4'],
+            'status' => ['required', 'in:buka,tutup'],
+            'deskripsi' => ['nullable', 'string'],
+            'persyaratan' => ['nullable', 'string'],
+            'kriteria' => ['required', 'array', 'min:1'],
+            'kriteria.*.bobot' => ['required', 'numeric', 'min:0', 'max:100'],
+            'kriteria.*.sifat' => ['required', 'in:benefit,cost'],
+        ]);
+
+        $totalBobot = collect($validated['kriteria'])->sum(fn ($item) => (float) $item['bobot']);
+        if (abs($totalBobot - 100) > 0.01) {
+            return back()
+                ->withInput()
+                ->withErrors(['kriteria' => 'Total bobot kriteria SAW harus tepat 100% (saat ini: ' . rtrim(rtrim(number_format($totalBobot, 2), '0'), '.') . '%).']);
+        }
+
+        $beasiswa->update([
+            'nama_program' => $validated['nama_program'],
+            'kategori' => $validated['kategori'],
+            'penyelenggara' => $validated['penyelenggara'],
+            'kuota' => $validated['kuota'],
+            'tgl_buka' => $validated['tgl_buka'],
+            'tgl_tutup' => $validated['tgl_tutup'],
+            'ipk_minimal' => $validated['ipk_minimal'],
+            'status' => $validated['status'],
+            'deskripsi' => $validated['deskripsi'] ?? null,
+            'persyaratan' => $validated['persyaratan'] ?? null,
+        ]);
+
+        foreach ($validated['kriteria'] as $kriteriaId => $data) {
+            KriteriaPenilaian::where('id', (int) $kriteriaId)
+                ->where('beasiswa_id', $beasiswa->id)
+                ->update([
+                    'bobot' => (float) $data['bobot'],
+                    'sifat' => $data['sifat'],
+                ]);
+        }
+
+        return redirect()->route('admin.beasiswa.index')->with('success', 'Program "' . $beasiswa->nama_program . '" dan bobot kriteria SAW berhasil diperbarui!');
+    }
+
+    public function updateDataSaw(Request $request, PengajuanBeasiswa $pengajuan): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ipk' => ['required', 'numeric', 'min:0', 'max:4'],
+            'penghasilan_ortu' => ['required', 'numeric', 'min:0'],
+            'jumlah_tanggungan' => ['required', 'integer', 'min:0', 'max:20'],
+        ]);
+
+        $pengajuan->profil->update($validated);
+
+        return back()->with('success', 'Data akademik & ekonomi pelamar berhasil diverifikasi/dikoreksi sesuai berkas!');
+    }
+
+    private function seedDefaultKriteriaIfEmpty(Beasiswa $beasiswa): void
+    {
+        if ($beasiswa->kriteria()->exists()) {
+            $beasiswa->load('kriteria');
+            return;
+        }
+
         $defaultKriteria = [
             ['kode' => 'C1', 'nama' => 'IPK', 'bobot' => 40.00, 'sifat' => 'benefit'],
             ['kode' => 'C2', 'nama' => 'Penghasilan Orang Tua', 'bobot' => 30.00, 'sifat' => 'cost'],
@@ -121,7 +202,7 @@ class AdminController extends Controller
             ]);
         }
 
-        return redirect()->route('admin.beasiswa.index')->with('success', 'Program beasiswa berhasil ditambahkan!');
+        $beasiswa->load('kriteria');
     }
 
     public function verifikasiBerkas(PengajuanBeasiswa $pengajuan): View

@@ -28,9 +28,11 @@
                     <th class="px-6 py-3.5">Kategori</th>
                     <th class="px-6 py-3.5">Penyelenggara</th>
                     <th class="px-6 py-3.5 text-center">Kuota</th>
+                    <th class="px-6 py-3.5 text-center">Min IPK</th>
                     <th class="px-6 py-3.5 text-center">Pendaftar</th>
                     <th class="px-6 py-3.5">Batas Waktu</th>
                     <th class="px-6 py-3.5 text-center">Status</th>
+                    <th class="px-6 py-3.5 text-right">Aksi</th>
                 </tr>
             </thead>
             <tbody data-motion="table-stagger" class="divide-y divide-[#0F151D]/6">
@@ -40,6 +42,7 @@
                         <td class="px-6 py-4 text-xs text-[#0F151D]">{{ $b->kategori }}</td>
                         <td class="px-6 py-4 text-xs text-[#5B6573]">{{ $b->penyelenggara }}</td>
                         <td class="px-6 py-4 text-center font-mono font-bold tabular-nums">{{ $b->kuota }}</td>
+                        <td class="px-6 py-4 text-center font-mono font-bold text-[#FF7448] tabular-nums">{{ number_format($b->ipk_minimal, 2) }}</td>
                         <td class="px-6 py-4 text-center">
                             <span class="px-3 py-1 rounded-full bg-[#E4EDFF] text-[#243C61] text-xs font-bold tabular-nums">
                                 {{ $b->pengajuan_count }} Pelamar
@@ -50,6 +53,11 @@
                             <span class="text-[11px] font-bold px-3 py-1 rounded-full uppercase {{ $b->status === 'buka' ? 'bg-[#E5F3EE] text-[#237C65]' : 'bg-[#F1EBE9] text-[#5B6573]' }}">
                                 {{ $b->status }}
                             </span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <a href="{{ route('admin.beasiswa.edit', $b->id) }}" data-motion="pill-press" class="inline-block px-4 py-1.5 rounded-full bg-[#0F151D] hover:bg-[#FF7448] text-white text-xs font-bold transition">
+                                Edit &amp; Bobot
+                            </a>
                         </td>
                     </tr>
                 @endforeach

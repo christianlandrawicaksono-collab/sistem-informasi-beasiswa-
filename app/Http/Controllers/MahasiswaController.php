@@ -32,7 +32,7 @@ class MahasiswaController extends Controller
             ]
         );
 
-        $pengajuanAktif = PengajuanBeasiswa::with(['beasiswa', 'berkas'])
+        $pengajuanAktif = PengajuanBeasiswa::with(['beasiswa.kriteria', 'berkas', 'penilaianSaw.kriteria'])
             ->where('profil_id', $profil->id)
             ->latest()
             ->first();
@@ -43,7 +43,7 @@ class MahasiswaController extends Controller
             ->take(3)
             ->get();
 
-        $semuaPengajuan = PengajuanBeasiswa::with('beasiswa')
+        $semuaPengajuan = PengajuanBeasiswa::with(['beasiswa', 'penilaianSaw.kriteria'])
             ->where('profil_id', $profil->id)
             ->latest()
             ->get();
@@ -55,37 +55,63 @@ class MahasiswaController extends Controller
     {
         $user = Auth::user();
         $profil = $user->profilMahasiswa;
+        $isSawLocked = $profil
+            ? $profil->pengajuan()->whereIn('status_tahap', ['verifikasi_berkas', 'seleksi_saw', 'diterima'])->exists()
+            : false;
 
-        return view('mahasiswa.profil', compact('user', 'profil'));
+        return view('mahasiswa.profil', compact('user', 'profil', 'isSawLocked'));
     }
 
     public function updateProfil(Request $request): RedirectResponse
     {
         $user = Auth::user();
         $profil = $user->profilMahasiswa;
+        $isSawLocked = $profil->pengajuan()
+            ->whereIn('status_tahap', ['verifikasi_berkas', 'seleksi_saw', 'diterima'])
+            ->exists();
 
-        $validated = $request->validate([
+        $rules = [
             'nama_lengkap' => ['required', 'string', 'max:255'],
             'fakultas' => ['required', 'string', 'max:100'],
             'prodi' => ['required', 'string', 'max:100'],
             'semester' => ['required', 'integer', 'min:1', 'max:14'],
-            'ipk' => ['required', 'numeric', 'min:0.00', 'max:4.00'],
-            'penghasilan_ortu' => ['required', 'numeric', 'min:0'],
-            'jumlah_tanggungan' => ['required', 'integer', 'min:0'],
             'alamat' => ['nullable', 'string'],
             'no_hp' => ['nullable', 'string', 'max:20'],
-        ]);
+        ];
+
+        if (!$isSawLocked) {
+            $rules['ipk'] = ['required', 'numeric', 'min:0.00', 'max:4.00'];
+            $rules['penghasilan_ortu'] = ['required', 'numeric', 'min:0'];
+            $rules['jumlah_tanggungan'] = ['required', 'integer', 'min:0'];
+        }
+
+        $validated = $request->validate($rules);
 
         $profil->update($validated);
         $user->update(['name' => $validated['nama_lengkap']]);
 
-        return back()->with('success', 'Profil dan data akademik berhasil diperbarui!');
+        $msg = $isSawLocked
+            ? 'Identitas & kontak diperbarui. Parameter SAW (IPK, penghasilan, tanggungan) tetap dikunci karena berkas sudah diverifikasi.'
+            : 'Profil dan data akademik berhasil diperbarui!';
+
+        return back()->with('success', $msg);
     }
 
     public function ajukan(Beasiswa $beasiswa): RedirectResponse
     {
         $user = Auth::user();
         $profil = $user->profilMahasiswa;
+
+        if ($beasiswa->status !== 'buka' || now()->toDateString() > $beasiswa->tgl_tutup->toDateString()) {
+            return back()->with('error', 'Pendaftaran untuk program beasiswa ini sudah ditutup.');
+        }
+
+        if ((float) ($profil->ipk ?? 0) < (float) $beasiswa->ipk_minimal) {
+            return back()->with(
+                'error',
+                'IPK Anda (' . number_format((float) ($profil->ipk ?? 0), 2) . ') belum memenuhi syarat minimal program ini (' . number_format((float) $beasiswa->ipk_minimal, 2) . ').'
+            );
+        }
 
         // Cek apakah sudah pernah mengajukan
         $sudahAda = PengajuanBeasiswa::where('profil_id', $profil->id)
@@ -204,6 +230,14 @@ class MahasiswaController extends Controller
         ]);
 
         return redirect()->route('mahasiswa.dashboard')->with('success', 'Pengajuan beasiswa berhasil dikirim! Berkas Anda akan segera diverifikasi tim.');
+    }
+
+    public function cetakPengajuan(PengajuanBeasiswa $pengajuan): View
+    {
+        $this->authorizeAccess($pengajuan);
+        $pengajuan->load(['profil.user', 'beasiswa.kriteria', 'berkas', 'penilaianSaw.kriteria']);
+
+        return view('mahasiswa.cetak', compact('pengajuan'));
     }
 
     private function authorizeAccess(PengajuanBeasiswa $pengajuan): void

@@ -277,4 +277,173 @@ class ScolaRedesignTest extends TestCase
 
         $this->assertEquals('submitted', $lowPengajuan->fresh()->status_tahap);
     }
+
+    public function test_mahasiswa_eligibility_guard_and_saw_profile_locking_work(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $b1 = Beasiswa::firstOrFail();
+        $b2 = Beasiswa::skip(1)->firstOrFail();
+
+        // Low-IPK student cannot apply to b1 (min 3.50)
+        $lowUser = User::create([
+            'name' => 'Andi Syarat',
+            'username' => '24.N1.0123',
+            'email' => 'andi@student.unika.ac.id',
+            'password' => bcrypt('password'),
+            'role' => 'mahasiswa',
+        ]);
+        $lowProfil = ProfilMahasiswa::create([
+            'user_id' => $lowUser->id,
+            'nim' => '24.N1.0123',
+            'nama_lengkap' => 'Andi Syarat',
+            'fakultas' => 'Teknik',
+            'prodi' => 'Arsitektur',
+            'semester' => 4,
+            'ipk' => 3.10,
+            'penghasilan_ortu' => 2500000,
+            'jumlah_tanggungan' => 2,
+            'skor_prestasi' => 10,
+        ]);
+
+        $this->actingAs($lowUser)
+            ->post("/mahasiswa/beasiswa/{$b1->id}/ajukan")
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseMissing('pengajuan_beasiswas', [
+            'profil_id' => $lowProfil->id,
+            'beasiswa_id' => $b1->id,
+        ]);
+
+        // Closed scholarship blocks application even when IPK meets minimum
+        $b2->update(['status' => 'tutup']);
+        $this->actingAs($lowUser)
+            ->post("/mahasiswa/beasiswa/{$b2->id}/ajukan")
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        // Student with verifikasi_berkas cannot modify IPK/gaji/tanggungan via PUT /mahasiswa/profil
+        $verifiedStudent = User::where('role', 'mahasiswa')->firstOrFail();
+        $verifiedProfil = $verifiedStudent->profilMahasiswa;
+        $pengajuan = PengajuanBeasiswa::where('profil_id', $verifiedProfil->id)->firstOrFail();
+        $pengajuan->update(['status_tahap' => 'verifikasi_berkas']);
+
+        $origIpk = (float) $verifiedProfil->ipk;
+        $origGaji = (float) $verifiedProfil->penghasilan_ortu;
+
+        $this->actingAs($verifiedStudent)
+            ->put('/mahasiswa/profil', [
+                'nama_lengkap' => $verifiedProfil->nama_lengkap,
+                'fakultas' => $verifiedProfil->fakultas,
+                'prodi' => $verifiedProfil->prodi,
+                'semester' => $verifiedProfil->semester,
+                'ipk' => 4.00,
+                'penghasilan_ortu' => 1000,
+                'jumlah_tanggungan' => 10,
+            ])
+            ->assertRedirect();
+
+        $this->assertEquals($origIpk, (float) $verifiedProfil->fresh()->ipk);
+        $this->assertEquals($origGaji, (float) $verifiedProfil->fresh()->penghasilan_ortu);
+
+        // Admin can correct verified SAW parameters on verifikasi page
+        $this->actingAs($admin)
+            ->patch("/admin/pengajuan/{$pengajuan->id}/data-saw", [
+                'ipk' => 3.88,
+                'penghasilan_ortu' => 3100000,
+                'jumlah_tanggungan' => 3,
+            ])
+            ->assertRedirect();
+
+        $this->assertEquals(3.88, (float) $verifiedProfil->fresh()->ipk);
+    }
+
+    public function test_admin_can_edit_beasiswa_and_update_criteria_weights(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $b1 = Beasiswa::with('kriteria')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get("/admin/beasiswa/{$b1->id}/edit")
+            ->assertStatus(200)
+            ->assertSee($b1->nama_program);
+
+        $invalidKriteria = [];
+        foreach ($b1->kriteria as $crit) {
+            $invalidKriteria[$crit->id] = [
+                'bobot' => 10, // total = 40% != 100%
+                'sifat' => $crit->sifat,
+            ];
+        }
+
+        $this->actingAs($admin)
+            ->put("/admin/beasiswa/{$b1->id}", [
+                'nama_program' => $b1->nama_program,
+                'kategori' => $b1->kategori,
+                'penyelenggara' => $b1->penyelenggara,
+                'kuota' => 12,
+                'ipk_minimal' => 3.45,
+                'tgl_buka' => $b1->tgl_buka->toDateString(),
+                'tgl_tutup' => $b1->tgl_tutup->toDateString(),
+                'status' => 'buka',
+                'kriteria' => $invalidKriteria,
+            ])
+            ->assertSessionHasErrors('kriteria');
+
+        $validWeights = [45, 25, 15, 15];
+        $validKriteria = [];
+        foreach ($b1->kriteria->values() as $idx => $crit) {
+            $validKriteria[$crit->id] = [
+                'bobot' => $validWeights[$idx],
+                'sifat' => $crit->sifat,
+            ];
+        }
+
+        $this->actingAs($admin)
+            ->put("/admin/beasiswa/{$b1->id}", [
+                'nama_program' => $b1->nama_program . ' Revisi',
+                'kategori' => $b1->kategori,
+                'penyelenggara' => $b1->penyelenggara,
+                'kuota' => 15,
+                'ipk_minimal' => 3.45,
+                'tgl_buka' => $b1->tgl_buka->toDateString(),
+                'tgl_tutup' => $b1->tgl_tutup->toDateString(),
+                'status' => 'tutup',
+                'kriteria' => $validKriteria,
+            ])
+            ->assertRedirect('/admin/beasiswa');
+
+        $b1->refresh();
+        $this->assertEquals(15, $b1->kuota);
+        $this->assertEquals('tutup', $b1->status);
+        $this->assertEquals(45.0, (float) $b1->kriteria->firstWhere('kode_kriteria', 'C1')->bobot);
+    }
+
+    public function test_mahasiswa_sees_saw_breakdown_and_can_open_printable_card(): void
+    {
+        $reviewer = User::where('role', 'reviewer')->firstOrFail();
+        $mahasiswa = User::where('role', 'mahasiswa')->firstOrFail();
+        $otherMahasiswa = User::where('role', 'mahasiswa')->skip(1)->firstOrFail();
+        $pengajuan = PengajuanBeasiswa::where('profil_id', $mahasiswa->profilMahasiswa->id)->firstOrFail();
+
+        $this->actingAs($reviewer)
+            ->post("/reviewer/beasiswa/{$pengajuan->beasiswa_id}/hitung-saw")
+            ->assertRedirect();
+
+        $this->actingAs($mahasiswa)
+            ->get('/mahasiswa/dashboard')
+            ->assertStatus(200)
+            ->assertSee('Hasil Seleksi')
+            ->assertSee('Cetak Kartu');
+
+        $this->actingAs($mahasiswa)
+            ->get("/mahasiswa/pengajuan/{$pengajuan->id}/cetak")
+            ->assertStatus(200)
+            ->assertSee($pengajuan->nomor_pendaftaran)
+            ->assertSee('Rincian Skor Simple Additive Weighting');
+
+        $this->actingAs($otherMahasiswa)
+            ->get("/mahasiswa/pengajuan/{$pengajuan->id}/cetak")
+            ->assertStatus(403);
+    }
 }

@@ -51,9 +51,14 @@
             @endif
         </div>
         @if($pengajuanAktif)
-            <div class="mt-4 pt-3 border-t border-[#0F151D]/8 flex justify-between items-center text-xs">
-                <span class="text-[#5B6573]">No. Pendaftaran</span>
-                <span class="font-mono font-bold text-[#0F151D]">{{ $pengajuanAktif->nomor_pendaftaran }}</span>
+            <div class="mt-4 pt-3 border-t border-[#0F151D]/8 flex justify-between items-center text-xs gap-2">
+                <div>
+                    <span class="text-[#5B6573] block">No. Pendaftaran</span>
+                    <span class="font-mono font-bold text-[#0F151D]">{{ $pengajuanAktif->nomor_pendaftaran }}</span>
+                </div>
+                <a href="{{ route('mahasiswa.cetak', $pengajuanAktif->id) }}" class="px-3 py-1.5 rounded-full bg-[#F1EBE9] hover:bg-[#E4EDFF] text-[#0F151D] text-[11px] font-bold transition shrink-0">
+                    Cetak Kartu
+                </a>
             </div>
         @endif
     </div>
@@ -159,6 +164,56 @@
 </div>
 @endif
 
+<!-- Transparansi Hasil SAW & Keputusan Seleksi -->
+@if($pengajuanAktif && ($pengajuanAktif->total_skor_saw !== null || in_array($pengajuanAktif->status_tahap, ['seleksi_saw', 'diterima', 'ditolak'], true)))
+<div data-motion="reveal" class="nomu-panel p-6 sm:p-7 mb-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-[#0F151D]/8">
+        <div>
+            <span class="nomu-label text-[#526991] block">Transparansi Penilaian SPK</span>
+            <h2 class="text-base font-extrabold text-[#0F151D]">Hasil Seleksi &amp; Rincian Skor SAW</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            @if($pengajuanAktif->peringkat)
+                <span class="px-3.5 py-1.5 rounded-full bg-[#0F151D] text-white text-xs font-mono font-bold tabular-nums">
+                    Peringkat #{{ str_pad((string) $pengajuanAktif->peringkat, 2, '0', STR_PAD_LEFT) }}
+                </span>
+            @endif
+            @if($pengajuanAktif->total_skor_saw !== null)
+                <span class="px-3.5 py-1.5 rounded-full bg-[#D3E1FF] text-[#243C61] text-xs font-mono font-extrabold tabular-nums">
+                    Skor SAW: {{ number_format($pengajuanAktif->total_skor_saw, 4) }}
+                </span>
+            @endif
+            <a href="{{ route('mahasiswa.cetak', $pengajuanAktif->id) }}" data-motion="pill-press" class="px-4 py-1.5 rounded-full bg-[#F1EBE9] hover:bg-[#E4EDFF] text-[#0F151D] text-xs font-bold transition">
+                Cetak Pengumuman &rarr;
+            </a>
+        </div>
+    </div>
+
+    @if($pengajuanAktif->catatan_admin)
+        <div class="mb-4 p-3.5 rounded-2xl bg-[#FFF9F6] border border-[#FF7448]/25 text-xs">
+            <strong class="text-[#B83209]">Catatan Panitia:</strong>
+            <span class="text-[#0F151D]">{{ $pengajuanAktif->catatan_admin }}</span>
+        </div>
+    @endif
+
+    @if($pengajuanAktif->penilaianSaw->isNotEmpty())
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            @foreach($pengajuanAktif->penilaianSaw as $sawItem)
+                <div class="p-4 rounded-2xl bg-[#FFF9F6] border border-[#0F151D]/8">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="nomu-label text-[#5B6573]">{{ $sawItem->kriteria->kode_kriteria ?? 'K' }}</span>
+                        <span class="text-[10px] font-mono font-bold text-[#526991]">{{ (float) ($sawItem->kriteria->bobot ?? 0) }}%</span>
+                    </div>
+                    <h3 class="text-xs font-bold text-[#0F151D] truncate">{{ $sawItem->kriteria->nama_kriteria ?? '-' }}</h3>
+                    <p class="text-lg font-extrabold text-[#243C61] font-mono tabular-nums mt-1">{{ number_format((float) $sawItem->nilai_terbobot, 4) }}</p>
+                    <p class="text-[11px] text-[#5B6573] font-mono mt-0.5">r = {{ number_format((float) $sawItem->nilai_normalisasi, 3) }}</p>
+                </div>
+            @endforeach
+        </div>
+    @endif
+</div>
+@endif
+
 <!-- Tabel Kelengkapan Berkas -->
 <div data-motion="reveal" class="nomu-panel overflow-hidden mb-8">
     <div class="p-6 border-b border-[#0F151D]/8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -233,4 +288,47 @@
         </table>
     </div>
 </div>
+
+<!-- Riwayat Pengajuan Beasiswa -->
+@if($semuaPengajuan->isNotEmpty())
+<div data-motion="reveal" class="nomu-panel overflow-hidden mb-8">
+    <div class="p-6 border-b border-[#0F151D]/8">
+        <span class="nomu-label text-[#526991] block">Arsip &amp; Multi-Pendaftaran</span>
+        <h2 class="text-base font-extrabold text-[#0F151D]">Riwayat Semua Pengajuan Beasiswa</h2>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+            <thead class="bg-[#FFF9F6] text-[11px] font-mono uppercase tracking-wider text-[#5B6573] border-b border-[#0F151D]/8">
+                <tr>
+                    <th class="px-6 py-3">No. Daftar</th>
+                    <th class="px-6 py-3">Program</th>
+                    <th class="px-6 py-3">Tahap</th>
+                    <th class="px-6 py-3 text-right">Skor SAW</th>
+                    <th class="px-6 py-3 text-right">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-[#0F151D]/6">
+                @foreach($semuaPengajuan as $item)
+                    <tr class="hover:bg-[#FFF9F6]/60 transition">
+                        <td class="px-6 py-3.5 font-mono text-xs font-bold text-[#0F151D]">{{ $item->nomor_pendaftaran }}</td>
+                        <td class="px-6 py-3.5 font-semibold text-[#0F151D]">{{ $item->beasiswa->nama_program }}</td>
+                        <td class="px-6 py-3.5">
+                            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase bg-[#E4EDFF] text-[#243C61]">
+                                {{ str_replace('_', ' ', $item->status_tahap) }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-3.5 text-right font-mono font-bold text-[#243C61] tabular-nums">
+                            {{ $item->total_skor_saw !== null ? number_format($item->total_skor_saw, 4) : '—' }}
+                        </td>
+                        <td class="px-6 py-3.5 text-right space-x-2">
+                            <a href="{{ route('mahasiswa.berkas', $item->id) }}" class="text-xs font-bold text-[#FF7448] hover:underline">Berkas</a>
+                            <a href="{{ route('mahasiswa.cetak', $item->id) }}" class="text-xs font-bold text-[#243C61] hover:underline">Cetak</a>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
 @endsection

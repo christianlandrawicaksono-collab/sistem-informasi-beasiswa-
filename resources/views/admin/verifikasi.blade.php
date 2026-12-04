@@ -52,6 +52,33 @@
         </div>
     </div>
 
+    <!-- Koreksi / Verifikasi Data Akademik & Ekonomi sesuai KHS & Slip Gaji -->
+    <div data-motion="reveal" class="nomu-panel p-6 sm:p-7 mb-6">
+        <span class="nomu-label text-[#526991] block mb-1">Sinkronisasi Data KHS &amp; Ekonomi</span>
+        <h2 class="text-base font-extrabold text-[#0F151D] mb-1">Verifikasi / Koreksi Parameter SAW Pelamar</h2>
+        <p class="text-xs text-[#5B6573] mb-4">Cocokkan nilai yang diinput mahasiswa dengan KHS &amp; Slip Gaji/KK. Admin dapat mengoreksi langsung jika terdapat perbedaan.</p>
+
+        <form action="{{ route('admin.pengajuan.data-saw', $pengajuan->id) }}" method="POST" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            @csrf
+            @method('PATCH')
+            <div>
+                <label for="adm-ipk" class="nomu-label text-[#0F151D] block mb-1.5">IPK (C1)</label>
+                <input id="adm-ipk" type="number" step="0.01" min="0" max="4.00" name="ipk" required value="{{ old('ipk', $pengajuan->profil->ipk) }}" class="w-full px-4 py-2.5 rounded-full border border-[#0F151D]/12 bg-[#FFF9F6]/60 focus:bg-white text-xs font-mono font-bold focus:outline-none">
+            </div>
+            <div>
+                <label for="adm-gaji" class="nomu-label text-[#0F151D] block mb-1.5">Penghasilan Ortu (C2)</label>
+                <input id="adm-gaji" type="number" step="1000" min="0" name="penghasilan_ortu" required value="{{ old('penghasilan_ortu', (int) $pengajuan->profil->penghasilan_ortu) }}" class="w-full px-4 py-2.5 rounded-full border border-[#0F151D]/12 bg-[#FFF9F6]/60 focus:bg-white text-xs font-mono font-bold focus:outline-none">
+            </div>
+            <div>
+                <label for="adm-tanggungan" class="nomu-label text-[#0F151D] block mb-1.5">Tanggungan (C3)</label>
+                <input id="adm-tanggungan" type="number" min="0" max="20" name="jumlah_tanggungan" required value="{{ old('jumlah_tanggungan', $pengajuan->profil->jumlah_tanggungan) }}" class="w-full px-4 py-2.5 rounded-full border border-[#0F151D]/12 bg-[#FFF9F6]/60 focus:bg-white text-xs font-mono font-bold focus:outline-none">
+            </div>
+            <button type="submit" data-motion="pill-press" class="px-5 py-2.5 rounded-full bg-[#0F151D] hover:bg-[#FF7448] text-white text-xs font-bold transition cursor-pointer">
+                Simpan Koreksi Data
+            </button>
+        </form>
+    </div>
+
     <!-- Daftar Dokumen -->
     <div data-motion="reveal" class="nomu-panel overflow-hidden mb-6">
         <div class="p-6 border-b border-[#0F151D]/8">

@@ -37,6 +37,7 @@ Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasi
     Route::get('/pengajuan/{pengajuan}/berkas', [MahasiswaController::class, 'berkas'])->name('berkas');
     Route::post('/pengajuan/{pengajuan}/berkas', [MahasiswaController::class, 'uploadBerkas'])->name('berkas.upload');
     Route::post('/pengajuan/{pengajuan}/submit', [MahasiswaController::class, 'submitFinal'])->name('submit');
+    Route::get('/pengajuan/{pengajuan}/cetak', [MahasiswaController::class, 'cetakPengajuan'])->name('cetak');
 });
 
 // Portal Admin / Staf Penyelenggara Kemahasiswaan
@@ -45,8 +46,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/beasiswa', [AdminController::class, 'beasiswaIndex'])->name('beasiswa.index');
     Route::get('/beasiswa/create', [AdminController::class, 'beasiswaCreate'])->name('beasiswa.create');
     Route::post('/beasiswa', [AdminController::class, 'beasiswaStore'])->name('beasiswa.store');
+    Route::get('/beasiswa/{beasiswa}/edit', [AdminController::class, 'beasiswaEdit'])->name('beasiswa.edit');
+    Route::put('/beasiswa/{beasiswa}', [AdminController::class, 'beasiswaUpdate'])->name('beasiswa.update');
     Route::get('/verifikasi/{pengajuan}', [AdminController::class, 'verifikasiBerkas'])->name('verifikasi');
     Route::patch('/berkas/{berkas}/status', [AdminController::class, 'updateStatusBerkas'])->name('berkas.status');
+    Route::patch('/pengajuan/{pengajuan}/data-saw', [AdminController::class, 'updateDataSaw'])->name('pengajuan.data-saw');
     Route::patch('/pengajuan/{pengajuan}/status', [AdminController::class, 'tetapkanStatus'])->name('pengajuan.status');
 });
 

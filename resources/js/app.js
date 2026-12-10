@@ -4,6 +4,51 @@ import { animate, inView, scroll, stagger, press } from 'framer-motion/dom';
 const SCOLA_EASE = [0.22, 1, 0.36, 1];
 const WIPE_EASE = [0.76, 0, 0.24, 1];
 const TRANSITION_STORAGE_KEY = 'scola_page_transition';
+const THEME_STORAGE_KEY = 'scola_theme';
+
+function setupThemeToggle(prefersReducedMotion) {
+    const toggleButtons = document.querySelectorAll('[data-theme-toggle]');
+    if (toggleButtons.length === 0) return;
+
+    const syncButtons = (isDark) => {
+        toggleButtons.forEach((btn) => {
+            btn.setAttribute('aria-pressed', String(isDark));
+            btn.setAttribute('aria-label', isDark ? 'Ubah ke mode terang' : 'Ubah ke mode gelap');
+            const sunIcon = btn.querySelector('[data-theme-icon="sun"]');
+            const moonIcon = btn.querySelector('[data-theme-icon="moon"]');
+            if (sunIcon) sunIcon.classList.toggle('hidden', !isDark);
+            if (moonIcon) moonIcon.classList.toggle('hidden', isDark);
+        });
+    };
+
+    syncButtons(document.documentElement.classList.contains('dark'));
+
+    toggleButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const root = document.documentElement;
+            const nextDark = !root.classList.contains('dark');
+
+            if (!prefersReducedMotion) {
+                root.classList.add('scola-theme-switching');
+                setTimeout(() => root.classList.remove('scola-theme-switching'), 260);
+            }
+
+            root.classList.toggle('dark', nextDark);
+            try {
+                localStorage.setItem(THEME_STORAGE_KEY, nextDark ? 'dark' : 'light');
+            } catch (e) {}
+
+            syncButtons(nextDark);
+
+            if (!prefersReducedMotion) {
+                const activeIcon = btn.querySelector(nextDark ? '[data-theme-icon="sun"]' : '[data-theme-icon="moon"]');
+                if (activeIcon) {
+                    animate(activeIcon, { rotate: [-45, 0], scale: [0.7, 1] }, { duration: 0.28, ease: SCOLA_EASE });
+                }
+            }
+        });
+    });
+}
 
 function setupCurtainTransitions(prefersReducedMotion) {
     const obsidianCurtain = document.getElementById('scola-curtain-obsidian');
@@ -141,6 +186,7 @@ function setupCurtainTransitions(prefersReducedMotion) {
 document.addEventListener('DOMContentLoaded', () => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    setupThemeToggle(prefersReducedMotion);
     setupCurtainTransitions(prefersReducedMotion);
 
     // 1. Mobile Navigation Drawer Toggle

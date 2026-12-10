@@ -24,6 +24,10 @@ class RoleMiddleware
         $user = Auth::user();
 
         if (!in_array($user->role, $roles)) {
+            if ($request->expectsJson() || $request->routeIs('reviewer.export.csv')) {
+                abort(403, 'Akses tidak diizinkan untuk peran Anda.');
+            }
+
             return match ($user->role) {
                 'admin' => redirect()->route('admin.dashboard')->with('error', 'Akses tidak diizinkan untuk peran Anda.'),
                 'reviewer' => redirect()->route('reviewer.dashboard')->with('error', 'Akses tidak diizinkan untuk peran Anda.'),

@@ -195,3 +195,34 @@
         transition-duration: 0.01ms !important;
     }
 }
+
+@media print {
+    html,
+    body {
+        background: #FFFFFF !important;
+        background-image: none !important;
+        color: #0F151D !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .ws-panel,
+    .ws-card {
+        box-shadow: none !important;
+    }
+
+    table {
+        width: 100% !important;
+        min-width: 0 !important;
+        border-collapse: collapse;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+
+    tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}

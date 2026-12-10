@@ -837,14 +837,18 @@ html.dark .bg-\[\#FFFBE0\],
 html.dark .bg-\[\#FFFBE0\]\/65 {
     background-color: rgba(255, 235, 85, 0.12) !important;
 }
-html.dark .bg-\[\#E5F3EE\],
-html.dark .bg-\[\#E5F3EE\]\/60 {
-    background-color: rgba(27, 122, 94, 0.22) !important;
+html.dark [class*="bg-[#E5F3EE]"] {
+    background-color: rgba(27, 122, 94, 0.20) !important;
+    border-color: rgba(94, 234, 212, 0.30) !important;
 }
-html.dark .bg-\[\#FDECE9\],
-html.dark .bg-\[\#FFEAE3\],
-html.dark .bg-\[\#FFEAE3\]\/75 {
-    background-color: rgba(217, 56, 30, 0.22) !important;
+html.dark [class*="bg-[#FDECE9]"],
+html.dark [class*="bg-[#FFEAE3]"] {
+    background-color: rgba(217, 56, 30, 0.16) !important;
+    border-color: rgba(255, 138, 112, 0.34) !important;
+}
+html.dark [class*="bg-[#E4EDFF]"] {
+    background-color: #2A153A !important;
+    border-color: rgba(255, 235, 85, 0.20) !important;
 }
 
 /* Text Contrast Overrides (Excluding high-contrast Sunburst Yellow surfaces) */
@@ -853,7 +857,8 @@ html.dark .text-\[\#0F151D\] {
     color: #FCFBF7 !important;
 }
 html.dark .text-\[\#5B5366\],
-html.dark .text-\[\#5B6573\] {
+html.dark .text-\[\#5B6573\],
+html.dark .text-\[\#526991\] {
     color: #C8BCD6 !important;
 }
 html.dark .text-\[\#3C1950\],
@@ -867,8 +872,22 @@ html.dark .text-\[\#145B46\] {
 }
 html.dark .text-\[\#D9381E\],
 html.dark .text-\[\#9B2210\],
-html.dark .text-\[\#B83209\] {
-    color: #FCA5A5 !important;
+html.dark .text-\[\#B83209\],
+html.dark .text-\[\#F13F07\],
+html.dark .text-\[\#FF7448\] {
+    color: #FF947A !important;
+}
+
+/* Dark Mode Neutral Dark Buttons (e.g. Admin action buttons) */
+html.dark .bg-\[\#0F151D\] {
+    background-color: #311545 !important;
+    color: #FFEB55 !important;
+    border: 1.5px solid rgba(255, 235, 85, 0.38) !important;
+}
+html.dark .bg-\[\#0F151D\]:hover {
+    background-color: #FFEB55 !important;
+    color: #220D30 !important;
+    border-color: #FFEB55 !important;
 }
 
 /* Preserve Dark Obsidian Ink on Solid Sunburst Yellow Surfaces */

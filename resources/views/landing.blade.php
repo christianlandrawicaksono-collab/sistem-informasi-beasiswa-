@@ -193,7 +193,7 @@
             <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-[#FFEB55] text-[#3C1950]">01 — 04</span>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" role="tablist" aria-label="Tahapan Pendaftaran SCOLA">
+        <div class="sc-slant-deck" role="tablist" aria-label="Tahapan Pendaftaran SCOLA">
             @php
                 $journeySteps = [
                     ['num' => '01', 'title' => 'Pilih Beasiswa', 'desc' => 'Cek syarat IPK minimal, kuota, dan batas waktu tiap program sebelum klik ajukan.'],
@@ -207,9 +207,17 @@
                 <button type="button"
                     data-journey-step="{{ $step['num'] }}"
                     data-active="{{ $idx === 0 ? 'true' : 'false' }}"
-                    class="sc-origami-step group text-left p-3.5 cursor-pointer">
-                    <span class="font-mono text-xs font-extrabold block mb-1 text-[#5B5366] group-data-[active=true]:text-[#FFEB55]">{{ $step['num'] }}</span>
-                    <span class="text-xs sm:text-sm font-bold text-[#16121C] group-data-[active=true]:text-[#FCFBF7] block leading-snug">{{ $step['title'] }}</span>
+                    class="sc-slant-card group text-left p-4 sm:p-5 cursor-pointer">
+                    <span class="sc-slant-inner">
+                        <span class="flex items-center justify-between gap-2 mb-3">
+                            <span class="font-display text-2xl sm:text-3xl font-extrabold leading-none text-[#3C1950]/40 group-data-[active=true]:text-[#FFEB55]">{{ $step['num'] }}</span>
+                            <span class="size-2.5 rounded-full bg-[#3C1950]/20 group-data-[active=true]:bg-[#FFEB55]"></span>
+                        </span>
+                        <span class="text-xs sm:text-sm font-extrabold text-[#16121C] group-data-[active=true]:text-[#FCFBF7] block leading-snug">{{ $step['title'] }}</span>
+                        <span class="mt-2 inline-block font-mono text-[10px] font-bold uppercase tracking-wider text-[#5B5366] group-data-[active=true]:text-[#FFEB55]">
+                            Tahap {{ $step['num'] }}
+                        </span>
+                    </span>
                 </button>
             @endforeach
         </div>

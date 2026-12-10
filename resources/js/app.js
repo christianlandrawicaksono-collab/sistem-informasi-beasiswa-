@@ -51,21 +51,27 @@ function setupThemeToggle(prefersReducedMotion) {
 }
 
 function setupCurtainTransitions(prefersReducedMotion) {
-    const obsidianCurtain = document.getElementById('scola-curtain-obsidian');
-    const sunburstCurtain = document.getElementById('scola-curtain-sunburst');
+    const stage = document.getElementById('scola-curtain-stage');
+    const strips = stage ? Array.from(stage.querySelectorAll('.scola-curtain-strip')) : [];
+    const curtainBadge = document.getElementById('scola-curtain-badge');
     const curtainLabel = document.getElementById('scola-curtain-label');
 
-    if (!obsidianCurtain || !sunburstCurtain) {
+    if (!stage || strips.length === 0) {
         document.documentElement.classList.remove('scola-curtain-entering');
         return;
     }
 
     const resetCurtains = () => {
         document.documentElement.classList.remove('scola-curtain-entering');
-        obsidianCurtain.style.transition = 'none';
-        sunburstCurtain.style.transition = 'none';
-        obsidianCurtain.style.transform = 'translate3d(0, 105%, 0)';
-        sunburstCurtain.style.transform = 'translate3d(0, 105%, 0)';
+        strips.forEach((strip) => {
+            strip.style.transition = 'none';
+            strip.style.transform = 'skewX(-11deg) translate3d(0, 115%, 0)';
+        });
+        if (curtainBadge) {
+            curtainBadge.style.transition = 'none';
+            curtainBadge.style.opacity = '0';
+            curtainBadge.style.transform = 'scale(0.96)';
+        }
     };
 
     if (prefersReducedMotion) {
@@ -74,7 +80,7 @@ function setupCurtainTransitions(prefersReducedMotion) {
         return;
     }
 
-    // 1. Reveal Curtain Upward on Arrival (if navigated via Curtain Wipe)
+    // 1. Reveal 4 Slanted Strips Upward on Arrival (if navigated via Curtain Wipe)
     const pendingLabel = sessionStorage.getItem(TRANSITION_STORAGE_KEY);
     if (pendingLabel !== null || document.documentElement.classList.contains('scola-curtain-entering')) {
         sessionStorage.removeItem(TRANSITION_STORAGE_KEY);
@@ -83,20 +89,22 @@ function setupCurtainTransitions(prefersReducedMotion) {
         }
 
         requestAnimationFrame(() => {
+            if (curtainBadge) {
+                animate(
+                    curtainBadge,
+                    { opacity: [1, 0], transform: ['scale(1)', 'scale(0.94)'] },
+                    { duration: 0.16, ease: SCOLA_EASE }
+                );
+            }
             animate(
-                obsidianCurtain,
-                { transform: ['translate3d(0, 0%, 0)', 'translate3d(0, -105%, 0)'] },
-                { duration: 0.36, ease: SCOLA_EASE }
-            );
-            animate(
-                sunburstCurtain,
-                { transform: ['translate3d(0, 0%, 0)', 'translate3d(0, -105%, 0)'] },
-                { duration: 0.4, delay: 0.05, ease: SCOLA_EASE }
+                strips,
+                { transform: ['skewX(-11deg) translate3d(0, 0%, 0)', 'skewX(-11deg) translate3d(0, -115%, 0)'] },
+                { duration: 0.34, delay: stagger(0.045), ease: SCOLA_EASE }
             ).finished.then(resetCurtains);
         });
 
         // Safety fallback so curtain never blocks page interaction
-        setTimeout(resetCurtains, 900);
+        setTimeout(resetCurtains, 950);
     }
 
     // 2. Ensure bfcache Back/Forward restores clean unblocked state
@@ -107,7 +115,7 @@ function setupCurtainTransitions(prefersReducedMotion) {
         }
     });
 
-    // 3. Intercept Internal Page Navigation Links for Smooth Curtain Wipe Exit
+    // 3. Intercept Internal Page Navigation Links for 4-Strip Slanted Wipe Exit
     let navigating = false;
     document.addEventListener('click', (event) => {
         if (navigating || event.defaultPrevented) return;
@@ -135,7 +143,7 @@ function setupCurtainTransitions(prefersReducedMotion) {
         if (destUrl.origin !== window.location.origin) return;
 
         // Skip file downloads / inline file viewer endpoints
-        if (destUrl.pathname.endsWith('/export-csv') || destUrl.pathname.includes('/berkas/') && destUrl.pathname.endsWith('/lihat')) {
+        if (destUrl.pathname.endsWith('/export-csv') || (destUrl.pathname.includes('/berkas/') && destUrl.pathname.endsWith('/lihat'))) {
             return;
         }
 
@@ -158,28 +166,31 @@ function setupCurtainTransitions(prefersReducedMotion) {
         }
         sessionStorage.setItem(TRANSITION_STORAGE_KEY, labelText || 'MEMBUKA HALAMAN');
 
-        obsidianCurtain.style.transition = 'none';
-        sunburstCurtain.style.transition = 'none';
-        obsidianCurtain.style.transform = 'translate3d(0, 105%, 0)';
-        sunburstCurtain.style.transform = 'translate3d(0, 105%, 0)';
+        strips.forEach((strip) => {
+            strip.style.transition = 'none';
+            strip.style.transform = 'skewX(-11deg) translate3d(0, 115%, 0)';
+        });
 
         animate(
-            sunburstCurtain,
-            { transform: ['translate3d(0, 105%, 0)', 'translate3d(0, 0%, 0)'] },
-            { duration: 0.24, ease: WIPE_EASE }
-        );
-        animate(
-            obsidianCurtain,
-            { transform: ['translate3d(0, 105%, 0)', 'translate3d(0, 0%, 0)'] },
-            { duration: 0.28, delay: 0.045, ease: WIPE_EASE }
+            strips,
+            { transform: ['skewX(-11deg) translate3d(0, 115%, 0)', 'skewX(-11deg) translate3d(0, 0%, 0)'] },
+            { duration: 0.24, delay: stagger(0.042), ease: WIPE_EASE }
         ).finished.then(() => {
             window.location.href = destUrl.href;
         });
 
+        if (curtainBadge) {
+            animate(
+                curtainBadge,
+                { opacity: [0, 1], transform: ['scale(0.94)', 'scale(1)'] },
+                { duration: 0.2, delay: 0.1, ease: SCOLA_EASE }
+            );
+        }
+
         // Safety navigation trigger in case animation promise does not resolve
         setTimeout(() => {
             window.location.href = destUrl.href;
-        }, 420);
+        }, 460);
     });
 }
 

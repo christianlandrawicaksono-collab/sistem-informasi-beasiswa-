@@ -26,16 +26,23 @@
 </head>
 <body class="nomu-ambient-bg text-[#16121C] min-h-screen flex flex-col selection:bg-[#FFEB55] selection:text-[#3C1950] print:bg-white">
 
-    <!-- Dual-Layer Curtain Wipe Page Transition (Sunburst Yellow + Obsidian Purple) -->
-    <div id="scola-curtain-sunburst" class="scola-curtain-layer print:hidden" aria-hidden="true"></div>
-    <div id="scola-curtain-obsidian" class="scola-curtain-layer print:hidden" aria-hidden="true">
-        <div class="flex items-center gap-3.5 px-6">
-            <div class="size-11 rounded-xl bg-[#FFEB55] text-[#3C1950] flex items-center justify-center font-display font-extrabold text-xl shadow-[3px_3px_0_rgba(252,251,247,0.2)]">
-                S
-            </div>
-            <div class="text-left">
-                <p id="scola-curtain-label" class="font-display text-sm sm:text-base font-bold tracking-tight text-[#FFEB55]">MEMBUKA HALAMAN</p>
-                <p class="text-[11px] font-mono tracking-wider text-[#FCFBF7]/70">SCOLA · UNIKA SOEGIJAPRANATA</p>
+    <!-- 4-Strip Slanted Curtain Wipe Page Transition (Sunburst Yellow + Obsidian Purple) -->
+    <div id="scola-curtain-stage" class="print:hidden" aria-hidden="true">
+        <div class="scola-curtain-strips">
+            <div class="scola-curtain-strip" data-strip="0"></div>
+            <div class="scola-curtain-strip" data-strip="1"></div>
+            <div class="scola-curtain-strip" data-strip="2"></div>
+            <div class="scola-curtain-strip" data-strip="3"></div>
+        </div>
+        <div id="scola-curtain-badge">
+            <div class="flex items-center gap-3.5 px-5 py-3 rounded-xl bg-[#220D30] border-2 border-[#FFEB55] shadow-[5px_5px_0_#FFEB55]">
+                <div class="size-10 rounded-lg bg-[#FFEB55] text-[#3C1950] flex items-center justify-center font-display font-extrabold text-lg">
+                    S
+                </div>
+                <div class="text-left">
+                    <p id="scola-curtain-label" class="font-display text-sm sm:text-base font-bold tracking-tight text-[#FFEB55]">MEMBUKA HALAMAN</p>
+                    <p class="text-[11px] font-mono tracking-wider text-[#FCFBF7]/75">SCOLA · UNIKA SOEGIJAPRANATA</p>
+                </div>
             </div>
         </div>
     </div>

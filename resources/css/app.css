@@ -6,123 +6,189 @@
 @source '../**/*.js';
 
 @theme {
+    --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-    /* Nomu-Inspired Warm Editorial Palette */
-    --color-canvas: #FFF9F6;
-    --color-ink: #0F151D;
-    --color-muted-ink: #5B6573;
-    --color-coral: #FF7448;
-    --color-coral-deep: #F13F07;
-    --color-coral-soft: #FFEAE3;
-    --color-periwinkle: #D3E1FF;
-    --color-periwinkle-tint: #E4EDFF;
-    --color-periwinkle-ink: #243C61;
-    --color-bubble: #F1EBE9;
-    --color-paper: #F7F5EE;
-    --color-emerald-trust: #237C65;
+    /* Layer 1: Primitive Brand Tokens — Sunburst Yellow + Obsidian Purple + Swiss Neutrals */
+    --color-sunburst: #FFEB55;
+    --color-sunburst-light: #FFF180;
+    --color-sunburst-soft: #FFFBE0;
+    --color-obsidian: #3C1950;
+    --color-obsidian-deep: #220D30;
+    --color-obsidian-mid: #51256B;
+    --color-obsidian-soft: #F2EBF7;
+    --color-canvas: #FCFBF7;
+    --color-ink: #16121C;
+    --color-muted-ink: #5B5366;
+    --color-paper: #F5F1EB;
+    --color-emerald-trust: #1B7A5E;
     --color-emerald-soft: #E5F3EE;
-    --color-dark-surface: #0D1117;
-    --color-dark-card: #1B232E;
+    --color-vermilion: #D9381E;
+    --color-vermilion-soft: #FDECE9;
 }
 
 :root {
-    --nomu-bg: #FFF9F6;
-    --nomu-card: #FFFFFF;
-    --nomu-ink: #0F151D;
-    --nomu-muted: rgba(15, 21, 29, 0.62);
-    --nomu-primary: #FF7448;
-    --nomu-secondary: #D3E1FF;
-    --nomu-bubble: #F1EBE9;
-    --nomu-line: rgba(15, 21, 29, 0.08);
-    --nomu-cta: linear-gradient(92.45deg, #F13F07, #FF7448);
-    --nomu-raised: 0 16px 40px -24px rgba(15, 21, 29, 0.28);
-    --nomu-float: 0 16px 44px -12px rgba(15, 21, 29, 0.20);
-    --nomu-glass: inset 0 0.5px 0 0 rgba(255, 255, 255, 0.45), 0 6px 18px -8px rgba(241, 63, 7, 0.42);
-    --nomu-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    /* Layer 2: Semantic Tokens */
+    --sc-sunburst: #FFEB55;
+    --sc-sunburst-soft: #FFFBE0;
+    --sc-obsidian: #3C1950;
+    --sc-obsidian-deep: #220D30;
+    --sc-obsidian-soft: #F2EBF7;
+    --sc-bg: #FCFBF7;
+    --sc-card: #FFFFFF;
+    --sc-ink: #16121C;
+    --sc-muted: #5B5366;
+    --sc-line: rgba(60, 25, 80, 0.14);
+    --sc-line-strong: rgba(60, 25, 80, 0.24);
+    --sc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --sc-ease-wipe: cubic-bezier(0.76, 0, 0.24, 1);
 
-    /* Semantic & Component Workspace Tokens (Admin / Reviewer / Student Portals) */
+    /* Backward-compatible semantic aliases */
+    --nomu-bg: var(--sc-bg);
+    --nomu-card: var(--sc-card);
+    --nomu-ink: var(--sc-ink);
+    --nomu-muted: var(--sc-muted);
+    --nomu-primary: var(--sc-obsidian);
+    --nomu-secondary: var(--sc-sunburst);
+    --nomu-line: var(--sc-line);
+    --nomu-ease: var(--sc-ease);
+
+    /* Layer 3: Component Workspace Tokens (Admin / Reviewer / Student Portals) */
     --ws-surface: #FFFFFF;
-    --ws-surface-muted: #FAF7F5;
-    --ws-border: rgba(15, 21, 29, 0.10);
-    --ws-border-strong: rgba(15, 21, 29, 0.16);
+    --ws-surface-muted: #F7F4EC;
+    --ws-border: rgba(60, 25, 80, 0.15);
+    --ws-border-strong: rgba(60, 25, 80, 0.28);
     --ws-radius-panel: 16px;
     --ws-radius-card: 14px;
     --ws-radius-control: 10px;
-    --ws-shadow: 0 1px 3px rgba(15, 21, 29, 0.05);
+    --ws-shadow: 0 2px 0 rgba(60, 25, 80, 0.08);
+}
+
+/* Native Cross-Document View Transitions (Progressive Enhancement) */
+@view-transition {
+    navigation: auto;
 }
 
 @layer base {
     html {
         scroll-behavior: smooth;
-        background-color: var(--nomu-bg);
-        color: var(--nomu-ink);
+        background-color: var(--sc-bg);
+        color: var(--sc-ink);
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
     }
 
     body {
-        background-color: var(--nomu-bg);
-        color: var(--nomu-ink);
+        background-color: var(--sc-bg);
+        color: var(--sc-ink);
         font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     }
 
     h1, h2, h3, h4 {
-        letter-spacing: -0.025em;
+        font-family: var(--font-display);
+        letter-spacing: -0.03em;
     }
 }
 
-/* Subtle Nomu Ambient Background Layer */
+/* Subtle Swiss Editorial Ambient Canvas */
 .nomu-ambient-bg {
-    background-color: var(--nomu-bg);
+    background-color: var(--sc-bg);
     background-image:
-        radial-gradient(60% 45% at 15% 0%, rgba(255, 116, 72, 0.08) 0%, rgba(255, 249, 246, 0) 100%),
-        radial-gradient(50% 40% at 88% 8%, rgba(211, 225, 255, 0.45) 0%, rgba(255, 249, 246, 0) 100%);
+        radial-gradient(52% 38% at 10% 0%, rgba(255, 235, 85, 0.26) 0%, rgba(252, 251, 247, 0) 100%),
+        radial-gradient(48% 36% at 92% 4%, rgba(60, 25, 80, 0.09) 0%, rgba(252, 251, 247, 0) 100%);
 }
 
-/* Signature Nomu Pill CTA Button */
+/* Swiss-Kinetic Display Utility */
+.font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.035em;
+}
+
+/* Signature Sunburst Primary CTA (High-contrast #3C1950 on #FFEB55, 12.9:1 WCAG AAA) */
 .nomu-cta-btn {
-    background: var(--nomu-cta);
-    color: #FFFFFF;
-    box-shadow: var(--nomu-glass);
-    transition: transform 180ms var(--nomu-ease), box-shadow 180ms var(--nomu-ease), filter 180ms var(--nomu-ease);
+    background-color: var(--sc-sunburst);
+    color: var(--sc-obsidian);
+    border: 1.5px solid var(--sc-obsidian);
+    box-shadow: 3px 3px 0 var(--sc-obsidian);
+    transition: transform 180ms var(--sc-ease), box-shadow 180ms var(--sc-ease), background-color 180ms ease;
 }
 .nomu-cta-btn:hover {
-    filter: brightness(1.04);
-    box-shadow: inset 0 0.5px 0 0 rgba(255, 255, 255, 0.55), 0 12px 24px -8px rgba(241, 63, 7, 0.48);
+    background-color: #FFF180;
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--sc-obsidian);
+}
+.nomu-cta-btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 var(--sc-obsidian);
 }
 
-/* Signature Nomu Elevated Card & Outer Frame Panel */
+/* Editorial Panels & Swiss Block Cards */
 .nomu-panel {
-    background: var(--nomu-card);
-    border: 1px solid var(--nomu-line);
-    border-radius: 32px;
-    box-shadow: var(--nomu-raised);
+    background: var(--sc-card);
+    border: 1.5px solid var(--sc-line);
+    border-radius: 20px;
+    box-shadow: 0 4px 0 rgba(60, 25, 80, 0.08);
 }
 
 .nomu-card {
-    background: var(--nomu-card);
-    border: 1px solid var(--nomu-line);
-    border-radius: 24px;
-    box-shadow: 0 10px 30px -22px rgba(15, 21, 29, 0.24);
-    transition: transform 240ms var(--nomu-ease), box-shadow 240ms var(--nomu-ease), border-color 240ms var(--nomu-ease);
+    background: var(--sc-card);
+    border: 1.5px solid var(--sc-line);
+    border-radius: 16px;
+    box-shadow: 0 3px 0 rgba(60, 25, 80, 0.08);
+    transition: transform 220ms var(--sc-ease), box-shadow 220ms var(--sc-ease), border-color 220ms var(--sc-ease);
 }
 .nomu-card-interactive:hover {
-    border-color: rgba(255, 116, 72, 0.28);
-    box-shadow: var(--nomu-float);
+    border-color: var(--sc-obsidian);
+    transform: translate(-3px, -3px);
+    box-shadow: 6px 6px 0 var(--sc-obsidian);
 }
 
-/* Floating Pill Navbar */
+.swiss-card-obsidian {
+    background: var(--sc-obsidian);
+    color: var(--sc-bg);
+    border: 1.5px solid var(--sc-obsidian);
+    border-radius: 16px;
+    transition: transform 220ms var(--sc-ease), box-shadow 220ms var(--sc-ease);
+}
+.swiss-card-obsidian:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: 6px 6px 0 var(--sc-sunburst);
+}
+
+.swiss-card-sunburst {
+    background: var(--sc-sunburst);
+    color: var(--sc-obsidian);
+    border: 1.5px solid var(--sc-obsidian);
+    border-radius: 16px;
+    transition: transform 220ms var(--sc-ease), box-shadow 220ms var(--sc-ease);
+}
+.swiss-card-sunburst:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: 6px 6px 0 var(--sc-obsidian);
+}
+
+/* Swiss Diagonal Accent Strip (Poster Motif) */
+.kinetic-strip {
+    background: repeating-linear-gradient(
+        -45deg,
+        #FFEB55,
+        #FFEB55 10px,
+        #3C1950 10px,
+        #3C1950 20px
+    );
+}
+
+/* Floating Swiss Navbar */
 .nomu-nav-pill {
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(15, 21, 29, 0.08);
-    box-shadow: 0 12px 32px -14px rgba(15, 21, 29, 0.16);
+    background: rgba(252, 251, 247, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1.5px solid rgba(60, 25, 80, 0.16);
+    box-shadow: 0 4px 0 rgba(60, 25, 80, 0.08);
 }
 
-/* Nomu Micro-Label Typography (Editorial Use Only) */
+/* Micro-Label Typography */
 .nomu-label {
     font-family: var(--font-mono);
     font-size: 11px;
@@ -130,59 +196,109 @@
     text-transform: uppercase;
 }
 
-/* Workspace Mode Primitives (Crisp, Operational Campus Portal) */
+/* Workspace Mode Primitives (Crisp Operational Campus Portal) */
 .ws-panel {
     background: var(--ws-surface);
-    border: 1px solid var(--ws-border);
+    border: 1.5px solid var(--ws-border);
     border-radius: var(--ws-radius-panel);
     box-shadow: var(--ws-shadow);
 }
 
 .ws-card {
     background: var(--ws-surface);
-    border: 1px solid var(--ws-border);
+    border: 1.5px solid var(--ws-border);
     border-radius: var(--ws-radius-card);
     box-shadow: var(--ws-shadow);
+    transition: border-color 180ms ease, transform 200ms var(--sc-ease), box-shadow 200ms var(--sc-ease);
 }
 
 .ws-input {
     width: 100%;
     border-radius: var(--ws-radius-control);
-    border: 1px solid var(--ws-border-strong);
+    border: 1.5px solid var(--ws-border-strong);
     background-color: #FFFFFF;
-    color: var(--nomu-ink);
+    color: var(--sc-ink);
     transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 .ws-input:focus {
     outline: none;
-    border-color: var(--nomu-primary);
-    box-shadow: 0 0 0 3px rgba(255, 116, 72, 0.14);
+    border-color: var(--sc-obsidian);
+    box-shadow: 0 0 0 3px rgba(255, 235, 85, 0.55);
 }
 .ws-input:disabled {
-    background-color: #F3EFECEB;
-    color: #5B6573;
+    background-color: #F2EFEA;
+    color: #5B5366;
     cursor: not-allowed;
 }
 
 .ws-btn {
     border-radius: var(--ws-radius-control);
-    transition: background-color 150ms ease, filter 150ms ease, transform 120ms ease;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 160ms var(--sc-ease), box-shadow 160ms var(--sc-ease);
 }
 
 .ws-btn-primary {
-    background: var(--nomu-cta);
-    color: #FFFFFF;
+    background-color: var(--sc-sunburst);
+    color: var(--sc-obsidian);
+    border: 1.5px solid var(--sc-obsidian);
     border-radius: var(--ws-radius-control);
-    box-shadow: 0 2px 6px -2px rgba(241, 63, 7, 0.35);
-    transition: filter 150ms ease, transform 120ms ease;
+    box-shadow: 3px 3px 0 var(--sc-obsidian);
+    transition: transform 160ms var(--sc-ease), box-shadow 160ms var(--sc-ease), background-color 150ms ease;
 }
 .ws-btn-primary:hover {
-    filter: brightness(1.04);
+    background-color: #FFF180;
+    transform: translate(-1.5px, -1.5px);
+    box-shadow: 4.5px 4.5px 0 var(--sc-obsidian);
+}
+.ws-btn-primary:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 var(--sc-obsidian);
+}
+
+.ws-btn-obsidian {
+    background-color: var(--sc-obsidian);
+    color: var(--sc-sunburst);
+    border: 1.5px solid var(--sc-obsidian);
+    border-radius: var(--ws-radius-control);
+    box-shadow: 3px 3px 0 rgba(60, 25, 80, 0.22);
+    transition: transform 160ms var(--sc-ease), box-shadow 160ms var(--sc-ease), background-color 150ms ease;
+}
+.ws-btn-obsidian:hover {
+    background-color: var(--sc-obsidian-deep);
+    transform: translate(-1.5px, -1.5px);
+    box-shadow: 4px 4px 0 var(--sc-sunburst);
 }
 
 /* Tabular Numbers for Ranks, IPK, Scores */
 .tabular-nums {
     font-variant-numeric: tabular-nums;
+}
+
+/* Curtain Wipe Page Transition Layers (Sunburst + Obsidian) */
+.scola-curtain-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    transform: translate3d(0, 105%, 0);
+    will-change: transform;
+}
+
+#scola-curtain-sunburst {
+    z-index: 9998;
+    background-color: #FFEB55;
+}
+
+#scola-curtain-obsidian {
+    z-index: 9999;
+    background-color: #3C1950;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Pre-paint state when arriving from a Curtain Wipe navigation (prevents white flash) */
+html.scola-curtain-entering #scola-curtain-sunburst,
+html.scola-curtain-entering #scola-curtain-obsidian {
+    transform: translate3d(0, 0%, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -194,6 +310,9 @@
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
+    .scola-curtain-layer {
+        display: none !important;
+    }
 }
 
 @media print {
@@ -201,13 +320,19 @@
     body {
         background: #FFFFFF !important;
         background-image: none !important;
-        color: #0F151D !important;
+        color: #16121C !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
     }
 
+    .scola-curtain-layer {
+        display: none !important;
+    }
+
     .ws-panel,
-    .ws-card {
+    .ws-card,
+    .nomu-panel,
+    .nomu-card {
         box-shadow: none !important;
     }
 

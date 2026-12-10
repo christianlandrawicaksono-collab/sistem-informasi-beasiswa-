@@ -3,10 +3,10 @@
 @php
     $ext = strtoupper(trim((string) $type));
     $styles = match ($ext) {
-        'PDF' => 'bg-[#FFEAE3] text-[#B83209] border-[#F13F07]/15',
-        'PNG' => 'bg-[#E4EDFF] text-[#243C61] border-[#526991]/20',
-        'JPG', 'JPEG' => 'bg-[#E5F3EE] text-[#237C65] border-[#237C65]/20',
-        default => 'bg-[#F1EBE9] text-[#5B6573] border-[#0F151D]/10',
+        'PDF' => 'bg-[#FDECE9] text-[#D9381E] border-[#D9381E]/20',
+        'PNG' => 'bg-[#F2EBF7] text-[#3C1950] border-[#3C1950]/20',
+        'JPG', 'JPEG' => 'bg-[#E5F3EE] text-[#1B7A5E] border-[#1B7A5E]/20',
+        default => 'bg-[#F5F1EB] text-[#5B5366] border-[#3C1950]/15',
     };
 @endphp
 

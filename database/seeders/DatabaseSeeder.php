@@ -75,6 +75,58 @@ class DatabaseSeeder extends Seeder
                 'skor_prestasi' => 90,
                 'no_hp' => '081298765433',
             ],
+            [
+                'name' => 'Raka Pratama Putra',
+                'nim' => '23.D1.0018',
+                'email' => 'raka@student.unika.ac.id',
+                'fakultas' => 'Ekonomi dan Bisnis',
+                'prodi' => 'Akuntansi',
+                'semester' => 5,
+                'ipk' => 3.32,
+                'penghasilan_ortu' => 1800000,
+                'jumlah_tanggungan' => 5,
+                'skor_prestasi' => 72,
+                'no_hp' => '081298765434',
+            ],
+            [
+                'name' => 'Nadia Kusuma Dewi',
+                'nim' => '24.A1.0011',
+                'email' => 'nadia@student.unika.ac.id',
+                'fakultas' => 'Arsitektur dan Desain',
+                'prodi' => 'Arsitektur',
+                'semester' => 3,
+                'ipk' => 3.78,
+                'penghasilan_ortu' => 2800000,
+                'jumlah_tanggungan' => 3,
+                'skor_prestasi' => 86,
+                'no_hp' => '081298765435',
+            ],
+            [
+                'name' => 'Dimas Aditya Nugroho',
+                'nim' => '23.E1.0027',
+                'email' => 'dimas@student.unika.ac.id',
+                'fakultas' => 'Psikologi',
+                'prodi' => 'Psikologi',
+                'semester' => 5,
+                'ipk' => 3.62,
+                'penghasilan_ortu' => 3500000,
+                'jumlah_tanggungan' => 4,
+                'skor_prestasi' => 78,
+                'no_hp' => '081298765436',
+            ],
+            [
+                'name' => 'Sinta Maharani',
+                'nim' => '24.C1.0042',
+                'email' => 'sinta@student.unika.ac.id',
+                'fakultas' => 'Hukum dan Komunikasi',
+                'prodi' => 'Ilmu Komunikasi',
+                'semester' => 4,
+                'ipk' => 3.15,
+                'penghasilan_ortu' => 2100000,
+                'jumlah_tanggungan' => 4,
+                'skor_prestasi' => 68,
+                'no_hp' => '081298765437',
+            ],
         ];
 
         $profils = [];
@@ -180,7 +232,7 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // 6. Dummy Pendaftaran untuk Mahasiswa pertama (Christian)
+        // 6. Dummy Pendaftaran untuk Mahasiswa pertama (Christian) — tetap di posisi pertama
         PengajuanBeasiswa::create([
             'profil_id' => $profils[0]->id,
             'beasiswa_id' => $b1->id,
@@ -188,5 +240,62 @@ class DatabaseSeeder extends Seeder
             'status_tahap' => 'submitted',
             'tgl_pengajuan' => now(),
         ]);
+
+        // 7. Tambahan Dummy Pendaftaran Lintas Program untuk Pengujian SAW Multi-Kandidat
+        $dummyPengajuan = [
+            [
+                'profil_id' => $profils[2]->id, // William (IPK 3.90) -> b1
+                'beasiswa_id' => $b1->id,
+                'nomor_pendaftaran' => 'SCL-2026-0002',
+                'status_tahap' => 'verifikasi_berkas',
+                'tgl_pengajuan' => now()->subDays(2),
+            ],
+            [
+                'profil_id' => $profils[4]->id, // Nadia (IPK 3.78) -> b1
+                'beasiswa_id' => $b1->id,
+                'nomor_pendaftaran' => 'SCL-2026-0003',
+                'status_tahap' => 'verifikasi_berkas',
+                'tgl_pengajuan' => now()->subDays(1),
+            ],
+            [
+                'profil_id' => $profils[3]->id, // Raka (IPK 3.32) -> b2
+                'beasiswa_id' => $b2->id,
+                'nomor_pendaftaran' => 'SCL-2026-0004',
+                'status_tahap' => 'verifikasi_berkas',
+                'tgl_pengajuan' => now()->subDays(3),
+            ],
+            [
+                'profil_id' => $profils[6]->id, // Sinta (IPK 3.15) -> b2
+                'beasiswa_id' => $b2->id,
+                'nomor_pendaftaran' => 'SCL-2026-0005',
+                'status_tahap' => 'submitted',
+                'tgl_pengajuan' => now()->subDays(2),
+            ],
+            [
+                'profil_id' => $profils[1]->id, // Anachasi (IPK 3.75) -> b2
+                'beasiswa_id' => $b2->id,
+                'nomor_pendaftaran' => 'SCL-2026-0006',
+                'status_tahap' => 'verifikasi_berkas',
+                'tgl_pengajuan' => now()->subDay(),
+            ],
+            [
+                'profil_id' => $profils[5]->id, // Dimas (IPK 3.62) -> b3
+                'beasiswa_id' => $b3->id,
+                'nomor_pendaftaran' => 'SCL-2026-0007',
+                'status_tahap' => 'verifikasi_berkas',
+                'tgl_pengajuan' => now()->subDays(2),
+            ],
+            [
+                'profil_id' => $profils[3]->id, // Raka (IPK 3.32) -> b3
+                'beasiswa_id' => $b3->id,
+                'nomor_pendaftaran' => 'SCL-2026-0008',
+                'status_tahap' => 'submitted',
+                'tgl_pengajuan' => now()->subDay(),
+            ],
+        ];
+
+        foreach ($dummyPengajuan as $pengajuan) {
+            PengajuanBeasiswa::create($pengajuan);
+        }
     }
 }

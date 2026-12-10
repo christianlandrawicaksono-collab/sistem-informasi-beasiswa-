@@ -48,6 +48,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/beasiswa', [AdminController::class, 'beasiswaStore'])->name('beasiswa.store');
     Route::get('/beasiswa/{beasiswa}/edit', [AdminController::class, 'beasiswaEdit'])->name('beasiswa.edit');
     Route::put('/beasiswa/{beasiswa}', [AdminController::class, 'beasiswaUpdate'])->name('beasiswa.update');
+    Route::delete('/beasiswa/{beasiswa}', [AdminController::class, 'beasiswaDestroy'])->name('beasiswa.destroy');
+    Route::post('/beasiswa/{beasiswa}/approve-kuota', [AdminController::class, 'approveKuota'])->name('beasiswa.approve-kuota');
     Route::get('/verifikasi/{pengajuan}', [AdminController::class, 'verifikasiBerkas'])->name('verifikasi');
     Route::patch('/berkas/{berkas}/status', [AdminController::class, 'updateStatusBerkas'])->name('berkas.status');
     Route::patch('/pengajuan/{pengajuan}/data-saw', [AdminController::class, 'updateDataSaw'])->name('pengajuan.data-saw');

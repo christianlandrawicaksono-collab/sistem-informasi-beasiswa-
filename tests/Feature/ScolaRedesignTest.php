@@ -531,4 +531,124 @@ class ScolaRedesignTest extends TestCase
             ->assertSee('Program Tutup')
             ->assertSee("/reviewer/beasiswa/{$closedBeasiswa->id}/export-csv");
     }
+
+    public function test_admin_beasiswa_destroy_blocks_when_has_applicants_and_succeeds_when_empty(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $beasiswaWithApplicants = Beasiswa::firstOrFail();
+
+        // Program yang sudah memiliki pelamar wajib ditolak penghapusannya
+        $this->actingAs($admin)
+            ->delete("/admin/beasiswa/{$beasiswaWithApplicants->id}")
+            ->assertRedirect('/admin/beasiswa')
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('beasiswas', ['id' => $beasiswaWithApplicants->id]);
+
+        // Program baru tanpa pelamar dapat dihapus beserta kriterianya
+        $emptyBeasiswa = Beasiswa::create([
+            'nama_program' => 'Beasiswa Uji Hapus 2026',
+            'kategori' => 'Internal',
+            'penyelenggara' => 'UNIKA Soegijapranata',
+            'kuota' => 3,
+            'tgl_buka' => now()->toDateString(),
+            'tgl_tutup' => now()->addDays(14)->toDateString(),
+            'ipk_minimal' => 3.25,
+            'status' => 'buka',
+        ]);
+
+        $emptyBeasiswa->kriteria()->create([
+            'kode_kriteria' => 'C1',
+            'nama_kriteria' => 'IPK',
+            'bobot' => 100.00,
+            'sifat' => 'benefit',
+        ]);
+
+        $this->actingAs($admin)
+            ->delete("/admin/beasiswa/{$emptyBeasiswa->id}")
+            ->assertRedirect('/admin/beasiswa')
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('beasiswas', ['id' => $emptyBeasiswa->id]);
+        $this->assertDatabaseMissing('kriteria_penilaians', ['beasiswa_id' => $emptyBeasiswa->id]);
+    }
+
+    public function test_admin_approve_kuota_only_approves_eligible_top_saw_candidates_up_to_quota(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+
+        $beasiswa = Beasiswa::create([
+            'nama_program' => 'Beasiswa Uji Kuota SAW 2026',
+            'kategori' => 'Prestasi Akademik',
+            'penyelenggara' => 'UNIKA Soegijapranata',
+            'kuota' => 2,
+            'tgl_buka' => now()->toDateString(),
+            'tgl_tutup' => now()->addDays(30)->toDateString(),
+            'ipk_minimal' => 3.50,
+            'status' => 'buka',
+        ]);
+
+        $profilEligible = ProfilMahasiswa::where('ipk', '>=', 3.50)->orderBy('id')->take(3)->get();
+        $profilIneligible = ProfilMahasiswa::where('ipk', '<', 3.50)->firstOrFail();
+
+        // Kandidat #1: eligible, seleksi_saw, skor tertinggi (0.9400) -> harus diterima
+        $pTop1 = PengajuanBeasiswa::create([
+            'profil_id' => $profilEligible[0]->id,
+            'beasiswa_id' => $beasiswa->id,
+            'nomor_pendaftaran' => 'SCL-KTA-001',
+            'status_tahap' => 'seleksi_saw',
+            'total_skor_saw' => 0.9400,
+            'tgl_pengajuan' => now(),
+        ]);
+
+        // Kandidat #2: eligible, verifikasi_berkas, skor tertinggi kedua (0.8750) -> harus diterima
+        $pTop2 = PengajuanBeasiswa::create([
+            'profil_id' => $profilEligible[1]->id,
+            'beasiswa_id' => $beasiswa->id,
+            'nomor_pendaftaran' => 'SCL-KTA-002',
+            'status_tahap' => 'verifikasi_berkas',
+            'total_skor_saw' => 0.8750,
+            'tgl_pengajuan' => now(),
+        ]);
+
+        // Kandidat #3: eligible, seleksi_saw, skor ketiga (0.7600) -> di luar kuota 2, tetap seleksi_saw
+        $pThird = PengajuanBeasiswa::create([
+            'profil_id' => $profilEligible[2]->id,
+            'beasiswa_id' => $beasiswa->id,
+            'nomor_pendaftaran' => 'SCL-KTA-003',
+            'status_tahap' => 'seleksi_saw',
+            'total_skor_saw' => 0.7600,
+            'tgl_pengajuan' => now(),
+        ]);
+
+        // Kandidat tidak memenuhi IPK minimal meski punya total_skor_saw tinggi -> wajib dilewati
+        $pIneligible = PengajuanBeasiswa::create([
+            'profil_id' => $profilIneligible->id,
+            'beasiswa_id' => $beasiswa->id,
+            'nomor_pendaftaran' => 'SCL-KTA-004',
+            'status_tahap' => 'seleksi_saw',
+            'total_skor_saw' => 0.9950,
+            'tgl_pengajuan' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->post("/admin/beasiswa/{$beasiswa->id}/approve-kuota")
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertEquals('diterima', $pTop1->fresh()->status_tahap);
+        $this->assertNotEmpty($pTop1->fresh()->catatan_admin);
+        $this->assertEquals('diterima', $pTop2->fresh()->status_tahap);
+        $this->assertNotEmpty($pTop2->fresh()->catatan_admin);
+        $this->assertEquals('seleksi_saw', $pThird->fresh()->status_tahap);
+        $this->assertEquals('seleksi_saw', $pIneligible->fresh()->status_tahap);
+
+        // Pemanggilan ulang saat kuota sudah penuh (2/2) harus ditolak dengan flash error
+        $this->actingAs($admin)
+            ->post("/admin/beasiswa/{$beasiswa->id}/approve-kuota")
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertEquals('seleksi_saw', $pThird->fresh()->status_tahap);
+    }
 }

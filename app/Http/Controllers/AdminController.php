@@ -56,7 +56,10 @@ class AdminController extends Controller
         }
 
         $pelamars = $query->latest()->paginate(10)->withQueryString();
-        $beasiswas = Beasiswa::withCount('pengajuan')->get();
+        $beasiswas = Beasiswa::withCount([
+            'pengajuan',
+            'pengajuan as diterima_count' => fn ($q) => $q->where('status_tahap', 'diterima'),
+        ])->get();
         $selectedBeasiswa = ($beasiswaId !== '' && $beasiswaId !== 'semua')
             ? $beasiswas->firstWhere('id', (int) $beasiswaId)
             : null;
@@ -82,7 +85,14 @@ class AdminController extends Controller
 
     public function beasiswaIndex(): View
     {
-        $beasiswas = Beasiswa::with('kriteria')->withCount('pengajuan')->latest()->paginate(10);
+        $beasiswas = Beasiswa::with('kriteria')
+            ->withCount([
+                'pengajuan',
+                'pengajuan as diterima_count' => fn ($q) => $q->where('status_tahap', 'diterima'),
+            ])
+            ->latest()
+            ->paginate(10);
+
         return view('admin.beasiswa.index', compact('beasiswas'));
     }
 
@@ -240,6 +250,34 @@ class AdminController extends Controller
         );
     }
 
+    public function tolakSisaKandidat(Beasiswa $beasiswa): RedirectResponse
+    {
+        $sisaKandidat = $beasiswa->pengajuan()
+            ->whereIn('status_tahap', ['seleksi_saw', 'verifikasi_berkas'])
+            ->get();
+
+        if ($sisaKandidat->isEmpty()) {
+            return back()->with(
+                'error',
+                'Tidak ada sisa kandidat pada tahap Verifikasi Berkas atau Seleksi SAW untuk ditolak pada program "' . $beasiswa->nama_program . '".'
+            );
+        }
+
+        $catatanDefault = 'Mohon maaf, kuota penerima untuk program ini sudah terpenuhi berdasarkan hasil pemeringkatan seleksi.';
+
+        foreach ($sisaKandidat as $pengajuan) {
+            $pengajuan->update([
+                'status_tahap' => 'ditolak',
+                'catatan_admin' => filled($pengajuan->catatan_admin) ? $pengajuan->catatan_admin : $catatanDefault,
+            ]);
+        }
+
+        return back()->with(
+            'success',
+            $sisaKandidat->count() . ' sisa kandidat pada program "' . $beasiswa->nama_program . '" berhasil ditetapkan tidak lolos karena kuota telah terpenuhi.'
+        );
+    }
+
     public function updateDataSaw(Request $request, PengajuanBeasiswa $pengajuan): RedirectResponse
     {
         $validated = $request->validate([
@@ -260,12 +298,29 @@ class AdminController extends Controller
             return;
         }
 
-        $defaultKriteria = [
-            ['kode' => 'C1', 'nama' => 'IPK', 'bobot' => 40.00, 'sifat' => 'benefit'],
-            ['kode' => 'C2', 'nama' => 'Penghasilan Orang Tua', 'bobot' => 30.00, 'sifat' => 'cost'],
-            ['kode' => 'C3', 'nama' => 'Jumlah Tanggungan', 'bobot' => 20.00, 'sifat' => 'benefit'],
-            ['kode' => 'C4', 'nama' => 'Skor Prestasi', 'bobot' => 10.00, 'sifat' => 'benefit'],
-        ];
+        $kategori = strtolower((string) $beasiswa->kategori);
+        if (str_contains($kategori, 'ekonomi')) {
+            $defaultKriteria = [
+                ['kode' => 'C1', 'nama' => 'IPK', 'bobot' => 20.00, 'sifat' => 'benefit'],
+                ['kode' => 'C2', 'nama' => 'Penghasilan Orang Tua', 'bobot' => 45.00, 'sifat' => 'cost'],
+                ['kode' => 'C3', 'nama' => 'Jumlah Tanggungan', 'bobot' => 25.00, 'sifat' => 'benefit'],
+                ['kode' => 'C4', 'nama' => 'Skor Prestasi', 'bobot' => 10.00, 'sifat' => 'benefit'],
+            ];
+        } elseif (str_contains($kategori, 'eksternal')) {
+            $defaultKriteria = [
+                ['kode' => 'C1', 'nama' => 'IPK', 'bobot' => 35.00, 'sifat' => 'benefit'],
+                ['kode' => 'C2', 'nama' => 'Penghasilan Orang Tua', 'bobot' => 20.00, 'sifat' => 'cost'],
+                ['kode' => 'C3', 'nama' => 'Jumlah Tanggungan', 'bobot' => 15.00, 'sifat' => 'benefit'],
+                ['kode' => 'C4', 'nama' => 'Skor Prestasi', 'bobot' => 30.00, 'sifat' => 'benefit'],
+            ];
+        } else {
+            $defaultKriteria = [
+                ['kode' => 'C1', 'nama' => 'IPK', 'bobot' => 40.00, 'sifat' => 'benefit'],
+                ['kode' => 'C2', 'nama' => 'Penghasilan Orang Tua', 'bobot' => 30.00, 'sifat' => 'cost'],
+                ['kode' => 'C3', 'nama' => 'Jumlah Tanggungan', 'bobot' => 20.00, 'sifat' => 'benefit'],
+                ['kode' => 'C4', 'nama' => 'Skor Prestasi', 'bobot' => 10.00, 'sifat' => 'benefit'],
+            ];
+        }
 
         foreach ($defaultKriteria as $k) {
             KriteriaPenilaian::create([
@@ -298,16 +353,35 @@ class AdminController extends Controller
             'catatan_verifikasi' => $request->catatan_verifikasi,
         ]);
 
-        // Cek kelengkapan pengajuan: jika semua berkas wajib valid, naikkan status pengajuan ke 'verifikasi_berkas'
+        // Naikkan status ke 'verifikasi_berkas' hanya jika masih draft/submitted dan seluruh 4 berkas wajib sudah valid
         $pengajuan = $berkas->pengajuan;
         $semuaWajib = $pengajuan->berkas()->where('wajib', true)->get();
-        $semuaValid = $semuaWajib->count() > 0 && $semuaWajib->every(fn($b) => $b->status_verifikasi === 'valid');
+        $semuaValid = $semuaWajib->count() >= 4 && $semuaWajib->every(fn ($b) => $b->status_verifikasi === 'valid');
 
-        if ($semuaValid) {
+        if ($semuaValid && in_array($pengajuan->status_tahap, ['draft', 'submitted'], true)) {
             $pengajuan->update(['status_tahap' => 'verifikasi_berkas']);
         }
 
         return back()->with('success', 'Status berkas ' . $berkas->nama_dokumen . ' berhasil diperbarui!');
+    }
+
+    public function validasiSemuaBerkas(PengajuanBeasiswa $pengajuan): RedirectResponse
+    {
+        if ($pengajuan->berkas()->doesntExist()) {
+            return back()->with('error', 'Pelamar belum mengunggah berkas apa pun untuk divalidasi.');
+        }
+
+        $pengajuan->berkas()->update([
+            'status_verifikasi' => 'valid',
+            'catatan_verifikasi' => null,
+        ]);
+
+        $jumlahWajib = $pengajuan->berkas()->where('wajib', true)->count();
+        if ($jumlahWajib >= 4 && in_array($pengajuan->status_tahap, ['draft', 'submitted'], true)) {
+            $pengajuan->update(['status_tahap' => 'verifikasi_berkas']);
+        }
+
+        return back()->with('success', 'Seluruh berkas yang diunggah pelamar berhasil ditandai valid.');
     }
 
     public function tetapkanStatus(Request $request, PengajuanBeasiswa $pengajuan): RedirectResponse
@@ -326,6 +400,19 @@ class AdminController extends Controller
                 'error',
                 'Tidak dapat menetapkan DITERIMA: IPK mahasiswa (' . number_format($ipk, 2) . ') di bawah syarat minimal program (' . number_format($ipkMin, 2) . ').'
             );
+        }
+
+        if ($request->status_tahap === 'diterima' && $pengajuan->status_tahap !== 'diterima') {
+            $sudahDiterima = $pengajuan->beasiswa->pengajuan()
+                ->where('status_tahap', 'diterima')
+                ->count();
+
+            if ($sudahDiterima >= (int) $pengajuan->beasiswa->kuota) {
+                return back()->with(
+                    'error',
+                    'Tidak dapat menetapkan DITERIMA: kuota program "' . $pengajuan->beasiswa->nama_program . '" sudah penuh (' . $sudahDiterima . '/' . $pengajuan->beasiswa->kuota . ').'
+                );
+            }
         }
 
         $pengajuan->update([

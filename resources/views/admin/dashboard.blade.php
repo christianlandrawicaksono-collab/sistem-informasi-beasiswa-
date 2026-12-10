@@ -110,16 +110,25 @@
             <div class="pt-3 border-t border-[#0F151D]/8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <p class="text-xs text-[#5B6573]">
                     Program terpilih: <span class="font-bold text-[#0F151D]">{{ $selectedBeasiswa->nama_program }}</span>
-                    · Kuota <span class="font-mono font-bold text-[#0F151D] tabular-nums">{{ $selectedBeasiswa->kuota }}</span> kursi
+                    · Terisi <span class="font-mono font-bold text-[#0F151D] tabular-nums">{{ $selectedBeasiswa->diterima_count ?? 0 }}/{{ $selectedBeasiswa->kuota }}</span> kursi
                     · Min. IPK <span class="font-mono font-bold text-[#0F151D] tabular-nums">{{ number_format($selectedBeasiswa->ipk_minimal, 2) }}</span>
                 </p>
-                <form action="{{ route('admin.beasiswa.approve-kuota', $selectedBeasiswa->id) }}" method="POST"
-                    onsubmit="return confirm('Tetapkan pelamar teratas sesuai kuota ({{ $selectedBeasiswa->kuota }} kursi) untuk {{ addslashes($selectedBeasiswa->nama_program) }}?');">
-                    @csrf
-                    <button type="submit" class="px-3.5 py-2 ws-btn bg-[#237C65] hover:bg-[#1B6350] text-white text-xs font-bold cursor-pointer">
-                        Tetapkan <em>Top</em> Kuota
-                    </button>
-                </form>
+                <div class="flex flex-wrap items-center gap-2">
+                    <form action="{{ route('admin.beasiswa.approve-kuota', $selectedBeasiswa->id) }}" method="POST"
+                        onsubmit="return confirm('Tetapkan pelamar teratas sesuai kuota ({{ $selectedBeasiswa->kuota }} kursi) untuk {{ addslashes($selectedBeasiswa->nama_program) }}?');">
+                        @csrf
+                        <button type="submit" class="px-3.5 py-2 ws-btn bg-[#237C65] hover:bg-[#1B6350] text-white text-xs font-bold cursor-pointer">
+                            Tetapkan <em>Top</em> Kuota
+                        </button>
+                    </form>
+                    <form action="{{ route('admin.beasiswa.tolak-sisa', $selectedBeasiswa->id) }}" method="POST"
+                        onsubmit="return confirm('Tetapkan semua sisa kandidat di tahap verifikasi/SAW pada {{ addslashes($selectedBeasiswa->nama_program) }} menjadi tidak lolos?');">
+                        @csrf
+                        <button type="submit" class="px-3.5 py-2 ws-btn bg-white border border-[#F13F07]/25 hover:bg-[#FFEAE3] text-[#B83209] text-xs font-bold cursor-pointer">
+                            Tolak Sisa
+                        </button>
+                    </form>
+                </div>
             </div>
         @endif
     </div>

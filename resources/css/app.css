@@ -301,6 +301,216 @@ html.scola-curtain-entering #scola-curtain-obsidian {
     transform: translate3d(0, 0%, 0);
 }
 
+/* Smooth Theme Switch Transition (Applied briefly on toggle click) */
+html.scola-theme-switching,
+html.scola-theme-switching *,
+html.scola-theme-switching *::before,
+html.scola-theme-switching *::after {
+    transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease, box-shadow 220ms ease !important;
+}
+
+/* ==========================================================================
+   Dark Mode — Deep Obsidian (#120819) + Elevated Purple (#1C0E26) + Sunburst (#FFEB55)
+   ========================================================================== */
+html.dark {
+    color-scheme: dark;
+    --sc-bg: #120819;
+    --sc-card: #1C0E26;
+    --sc-ink: #FCFBF7;
+    --sc-muted: #C8BCD6;
+    --sc-line: rgba(255, 235, 85, 0.16);
+    --sc-line-strong: rgba(255, 235, 85, 0.28);
+    --ws-surface: #1C0E26;
+    --ws-surface-muted: #261334;
+    --ws-border: rgba(255, 235, 85, 0.16);
+    --ws-border-strong: rgba(255, 235, 85, 0.28);
+    --ws-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+html.dark .nomu-ambient-bg {
+    background-color: #120819;
+    background-image:
+        radial-gradient(50% 36% at 12% 0%, rgba(255, 235, 85, 0.10) 0%, rgba(18, 8, 25, 0) 100%),
+        radial-gradient(48% 36% at 88% 6%, rgba(124, 58, 173, 0.24) 0%, rgba(18, 8, 25, 0) 100%);
+}
+
+html.dark .nomu-nav-pill {
+    background: rgba(28, 14, 38, 0.90);
+    border-color: rgba(255, 235, 85, 0.22);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+}
+
+html.dark .nomu-card-interactive:hover {
+    border-color: #FFEB55;
+    box-shadow: 6px 6px 0 #FFEB55;
+}
+
+html.dark .swiss-card-obsidian {
+    background: #2B113B;
+    border-color: rgba(255, 235, 85, 0.35);
+}
+
+html.dark .ws-input {
+    background-color: #150A1E;
+    color: #FCFBF7;
+    border-color: rgba(255, 235, 85, 0.24);
+}
+html.dark .ws-input::placeholder {
+    color: rgba(200, 188, 214, 0.55);
+}
+html.dark .ws-input:focus {
+    border-color: #FFEB55;
+    box-shadow: 0 0 0 3px rgba(255, 235, 85, 0.24);
+}
+html.dark .ws-input:disabled {
+    background-color: #21112D;
+    color: #A597B8;
+}
+
+html.dark .ws-btn-primary,
+html.dark .nomu-cta-btn {
+    background-color: #FFEB55;
+    color: #220D30;
+    border-color: #FFEB55;
+    box-shadow: 3px 3px 0 rgba(255, 235, 85, 0.32);
+}
+html.dark .ws-btn-primary:hover,
+html.dark .nomu-cta-btn:hover {
+    background-color: #FFF180;
+    box-shadow: 4.5px 4.5px 0 rgba(255, 235, 85, 0.45);
+}
+
+html.dark .ws-btn-obsidian {
+    background-color: #311545;
+    color: #FFEB55;
+    border-color: rgba(255, 235, 85, 0.42);
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
+}
+html.dark .ws-btn-obsidian:hover {
+    background-color: #3C1950;
+    border-color: #FFEB55;
+    box-shadow: 4px 4px 0 #FFEB55;
+}
+
+/* Global Dark Surface & Typography Contrast Harmonization (covers all portals including admin/*) */
+html.dark .bg-white {
+    background-color: #1C0E26 !important;
+}
+html.dark .bg-\[\#FCFBF7\],
+html.dark .bg-\[\#FAF7F5\],
+html.dark .bg-\[\#FFF9F6\] {
+    background-color: #241231 !important;
+}
+html.dark .bg-\[\#F2EBF7\],
+html.dark .bg-\[\#F2EBF7\]\/75,
+html.dark .bg-\[\#F1EBE9\],
+html.dark .bg-\[\#F5F1EB\],
+html.dark .bg-\[\#E4EDFF\],
+html.dark .bg-\[\#E4EDFF\]\/65,
+html.dark .bg-\[\#E4EDFF\]\/70,
+html.dark .bg-\[\#E4EDFF\]\/45,
+html.dark .bg-\[\#D3E1FF\] {
+    background-color: #2A153A !important;
+}
+html.dark .bg-\[\#FFFBE0\],
+html.dark .bg-\[\#FFFBE0\]\/65 {
+    background-color: rgba(255, 235, 85, 0.12) !important;
+}
+html.dark .bg-\[\#E5F3EE\],
+html.dark .bg-\[\#E5F3EE\]\/60 {
+    background-color: rgba(27, 122, 94, 0.22) !important;
+}
+html.dark .bg-\[\#FDECE9\],
+html.dark .bg-\[\#FFEAE3\],
+html.dark .bg-\[\#FFEAE3\]\/75 {
+    background-color: rgba(217, 56, 30, 0.22) !important;
+}
+
+/* Text Contrast Overrides (Excluding high-contrast Sunburst Yellow surfaces) */
+html.dark .text-\[\#16121C\],
+html.dark .text-\[\#0F151D\] {
+    color: #FCFBF7 !important;
+}
+html.dark .text-\[\#5B5366\],
+html.dark .text-\[\#5B6573\] {
+    color: #C8BCD6 !important;
+}
+html.dark .text-\[\#3C1950\],
+html.dark .text-\[\#243C61\] {
+    color: #FFEB55 !important;
+}
+html.dark .text-\[\#1B7A5E\],
+html.dark .text-\[\#237C65\],
+html.dark .text-\[\#145B46\] {
+    color: #5EEAD4 !important;
+}
+html.dark .text-\[\#D9381E\],
+html.dark .text-\[\#9B2210\],
+html.dark .text-\[\#B83209\] {
+    color: #FCA5A5 !important;
+}
+
+/* Preserve Dark Obsidian Ink on Solid Sunburst Yellow Surfaces */
+html.dark .bg-\[\#FFEB55\],
+html.dark .bg-\[\#FFEB55\] *,
+html.dark .swiss-card-sunburst,
+html.dark .swiss-card-sunburst *,
+html.dark .ws-btn-primary,
+html.dark .ws-btn-primary *,
+html.dark .nomu-cta-btn,
+html.dark .nomu-cta-btn * {
+    color: #220D30 !important;
+}
+html.dark .swiss-card-sunburst .bg-\[\#3C1950\],
+html.dark .swiss-card-sunburst .bg-\[\#3C1950\] * {
+    color: #FFEB55 !important;
+}
+
+/* Dark Borders & Dividers */
+html.dark .border-\[\#3C1950\]\/10,
+html.dark .border-\[\#3C1950\]\/12,
+html.dark .border-\[\#3C1950\]\/14,
+html.dark .border-\[\#3C1950\]\/15,
+html.dark .border-\[\#3C1950\]\/16,
+html.dark .border-\[\#3C1950\]\/18,
+html.dark .border-\[\#3C1950\]\/20,
+html.dark .border-\[\#0F151D\]\/6,
+html.dark .border-\[\#0F151D\]\/8,
+html.dark .border-\[\#0F151D\]\/10,
+html.dark .border-\[\#0F151D\]\/12 {
+    border-color: rgba(255, 235, 85, 0.18) !important;
+}
+html.dark .divide-\[\#3C1950\]\/8 > :not(:last-child),
+html.dark .divide-\[\#3C1950\]\/10 > :not(:last-child),
+html.dark .divide-\[\#0F151D\]\/6 > :not(:last-child) {
+    border-color: rgba(255, 235, 85, 0.12) !important;
+}
+html.dark .hover\:bg-\[\#FCFBF7\]:hover,
+html.dark .hover\:bg-white:hover {
+    background-color: #2E1740 !important;
+}
+html.dark .hover\:bg-\[\#F2EBF7\]:hover {
+    background-color: #311545 !important;
+}
+html.dark .hover\:bg-\[\#FFEB55\]:hover,
+html.dark .hover\:bg-\[\#FFEB55\]:hover * {
+    background-color: #FFEB55 !important;
+    color: #220D30 !important;
+}
+
+/* Dark Mode Hero & Banner Elevation */
+html.dark .bg-\[\#3C1950\] {
+    background-color: #2B113B !important;
+}
+html.dark .sc-nav-active {
+    background-color: #FFEB55 !important;
+    color: #220D30 !important;
+}
+html.dark footer.bg-\[\#220D30\] {
+    background-color: #0B0410 !important;
+    border-top: 1px solid rgba(255, 235, 85, 0.14);
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
@@ -317,12 +527,35 @@ html.scola-curtain-entering #scola-curtain-obsidian {
 
 @media print {
     html,
-    body {
+    html.dark,
+    body,
+    html.dark body {
+        color-scheme: light !important;
         background: #FFFFFF !important;
         background-image: none !important;
         color: #16121C !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
+    }
+
+    html.dark .ws-panel,
+    html.dark .ws-card,
+    html.dark .bg-white,
+    html.dark .bg-\[\#FCFBF7\],
+    html.dark .bg-\[\#F2EBF7\],
+    html.dark .bg-\[\#F2EBF7\]\/75 {
+        background-color: #FFFFFF !important;
+        color: #16121C !important;
+        border-color: rgba(22, 18, 28, 0.2) !important;
+    }
+
+    html.dark .text-\[\#16121C\],
+    html.dark .text-\[\#3C1950\] {
+        color: #16121C !important;
+    }
+
+    html.dark .text-\[\#5B5366\] {
+        color: #5B5366 !important;
     }
 
     .scola-curtain-layer {

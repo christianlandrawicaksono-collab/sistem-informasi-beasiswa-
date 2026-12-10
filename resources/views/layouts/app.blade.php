@@ -10,6 +10,9 @@
     <script>
         (function () {
             try {
+                if (localStorage.getItem('scola_theme') === 'dark') {
+                    document.documentElement.classList.add('dark');
+                }
                 if (
                     sessionStorage.getItem('scola_page_transition') &&
                     !window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -62,7 +65,7 @@
 
                 <!-- Center Nav Links (Desktop) -->
                 <div class="hidden md:flex items-center gap-1 bg-[#F2EBF7] p-1 rounded-xl border border-[#3C1950]/10">
-                    <a href="{{ route('landing') }}" data-transition-label="BERANDA" class="px-4 py-1.5 rounded-lg text-xs font-bold transition {{ request()->routeIs('landing') ? 'bg-[#3C1950] text-[#FFEB55]' : 'text-[#3C1950] hover:bg-white' }}">
+                    <a href="{{ route('landing') }}" data-transition-label="BERANDA" class="px-4 py-1.5 rounded-lg text-xs font-bold transition {{ request()->routeIs('landing') ? 'bg-[#3C1950] text-[#FFEB55] sc-nav-active' : 'text-[#3C1950] hover:bg-white' }}">
                         Beranda
                     </a>
                     <a href="{{ route('landing') }}#daftar-beasiswa" data-transition-label="CARI BEASISWA" class="px-4 py-1.5 rounded-lg text-xs font-bold text-[#3C1950] hover:bg-white transition">
@@ -75,6 +78,17 @@
 
                 <!-- Right Actions -->
                 <div class="hidden md:flex items-center gap-2 shrink-0">
+                    <!-- Light / Dark Mode Toggle -->
+                    <button type="button" data-theme-toggle aria-label="Ubah ke mode gelap" aria-pressed="false" title="Ganti Light / Dark Mode" class="size-9 rounded-xl bg-[#F2EBF7] border border-[#3C1950]/15 text-[#3C1950] hover:bg-[#FFEB55] hover:text-[#3C1950] flex items-center justify-center transition cursor-pointer shrink-0">
+                        <svg data-theme-icon="moon" class="size-4" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                        </svg>
+                        <svg data-theme-icon="sun" class="size-4 hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4"/>
+                            <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+                        </svg>
+                    </button>
+
                     @auth
                         @php
                             $roleBadges = [
@@ -110,13 +124,25 @@
                     @endauth
                 </div>
 
-                <!-- Mobile Hamburger Button -->
-                <button id="mobile-menu-toggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false" class="md:hidden size-10 rounded-xl bg-[#3C1950] text-[#FFEB55] flex items-center justify-center cursor-pointer">
-                    <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <line x1="4" x2="20" y1="8" y2="8"/>
-                        <line x1="4" x2="20" y1="16" y2="16"/>
-                    </svg>
-                </button>
+                <!-- Mobile Controls: Theme Toggle + Hamburger -->
+                <div class="md:hidden flex items-center gap-2">
+                    <button type="button" data-theme-toggle aria-label="Ubah ke mode gelap" aria-pressed="false" class="size-10 rounded-xl bg-[#F2EBF7] border border-[#3C1950]/15 text-[#3C1950] flex items-center justify-center cursor-pointer">
+                        <svg data-theme-icon="moon" class="size-4.5" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                        </svg>
+                        <svg data-theme-icon="sun" class="size-4.5 hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4"/>
+                            <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+                        </svg>
+                    </button>
+
+                    <button id="mobile-menu-toggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false" class="size-10 rounded-xl bg-[#3C1950] text-[#FFEB55] flex items-center justify-center cursor-pointer">
+                        <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="4" x2="20" y1="8" y2="8"/>
+                            <line x1="4" x2="20" y1="16" y2="16"/>
+                        </svg>
+                    </button>
+                </div>
             </nav>
 
             <!-- Mobile Menu Drawer -->

@@ -28,6 +28,21 @@
     @endif
 </div>
 
+@if(!empty($sawNeedsRecalculation) && $beasiswaDipilih)
+<div data-motion="hero-item" class="mb-6 p-4 rounded-[14px] bg-[#FFEAE3] border border-[#FF7448]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
+    <div class="min-w-0">
+        <p class="text-xs font-extrabold text-[#B83209]">Skor SAW Perlu Dihitung Ulang</p>
+        <p class="text-xs text-[#B83209]/90 mt-0.5">{{ $sawStaleReason }}</p>
+    </div>
+    <form action="{{ route('reviewer.hitung.saw', $beasiswaDipilih->id) }}" method="POST" class="shrink-0">
+        @csrf
+        <button type="submit" class="px-3.5 py-2 ws-btn bg-[#B83209] hover:bg-[#0F151D] text-white text-xs font-bold cursor-pointer whitespace-nowrap">
+            Hitung Ulang Sekarang
+        </button>
+    </form>
+</div>
+@endif
+
 <!-- Pemilih Beasiswa & Filter Kandidat -->
 @if($beasiswas->isNotEmpty())
 <div data-motion="reveal" class="ws-panel p-4 sm:p-5 mb-6 print:hidden">
@@ -321,4 +336,72 @@
         </table>
     </div>
 </div>
+
+<!-- Rincian Matriks Normalisasi SAW (R_ij & Nilai Terbobot) -->
+@if($beasiswaDipilih && $ranking->isNotEmpty())
+@php
+    $kriteriaOrdered = $beasiswaDipilih->kriteria->sortBy('kode_kriteria')->values();
+@endphp
+<details data-motion="reveal" class="ws-panel overflow-hidden mb-8 print:mb-0 print:mt-4 print:border-[#0F151D]/20 group">
+    <summary class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer select-none list-none hover:bg-[#FAF7F5]/70 transition">
+        <div>
+            <h2 class="text-base font-extrabold text-[#0F151D]">Matriks Normalisasi SAW (R<sub>ij</sub>) &amp; Nilai Terbobot</h2>
+            <p class="text-xs text-[#5B6573] mt-0.5">
+                Rumus: <em>Benefit</em> = X / max(X) · <em>Cost</em> = min(X) / X · Skor Akhir V<sub>i</sub> = &Sigma;(W<sub>j</sub> &times; R<sub>ij</sub>)
+            </p>
+        </div>
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold text-[#243C61] px-3 py-1.5 rounded-lg bg-[#E4EDFF] self-start sm:self-auto whitespace-nowrap print:hidden">
+            <span class="group-open:hidden">Buka Matriks R<sub>ij</sub></span>
+            <span class="hidden group-open:inline">Tutup Matriks R<sub>ij</sub></span>
+        </span>
+    </summary>
+
+    <div class="overflow-x-auto border-t border-[#0F151D]/8 print:overflow-visible">
+        <table class="w-full text-left border-collapse min-w-[760px] print:min-w-0">
+            <thead>
+                <tr class="bg-[#FAF7F5] text-[11px] font-mono uppercase tracking-wider text-[#5B6573] border-b border-[#0F151D]/8 print:text-[10px]">
+                    <th class="px-4 py-3 text-center whitespace-nowrap"><em>Rank</em></th>
+                    <th class="px-4 py-3 whitespace-nowrap">Mahasiswa</th>
+                    @foreach($kriteriaOrdered as $crit)
+                        <th class="px-4 py-3 text-center whitespace-nowrap">
+                            {{ $crit->kode_kriteria }} ({{ (float) $crit->bobot }}%)
+                        </th>
+                    @endforeach
+                    <th class="px-4 py-3 text-right bg-[#E4EDFF] text-[#243C61] whitespace-nowrap">Total V<sub>i</sub></th>
+                </tr>
+            </thead>
+            <tbody class="text-xs divide-y divide-[#0F151D]/6">
+                @foreach($ranking as $idx => $r)
+                    @php
+                        $sawByKode = $r->penilaianSaw->keyBy(fn ($item) => $item->kriteria->kode_kriteria ?? '');
+                    @endphp
+                    <tr class="hover:bg-[#FAF7F5]/60 transition">
+                        <td class="px-4 py-3 text-center font-mono font-bold text-[#5B6573] tabular-nums">
+                            {{ str_pad($idx + 1, 2, '0', STR_PAD_LEFT) }}
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="font-bold text-[#0F151D] block">{{ $r->profil->nama_lengkap }}</span>
+                            <span class="text-[11px] font-mono text-[#5B6573]">{{ $r->profil->nim }}</span>
+                        </td>
+                        @foreach($kriteriaOrdered as $crit)
+                            @php $detail = $sawByKode->get($crit->kode_kriteria); @endphp
+                            <td class="px-4 py-3 text-center font-mono tabular-nums whitespace-nowrap">
+                                @if($detail)
+                                    <span class="font-bold text-[#0F151D] block">R = {{ number_format($detail->nilai_normalisasi, 4) }}</span>
+                                    <span class="text-[10px] text-[#5B6573] block">W&times;R = {{ number_format($detail->nilai_terbobot, 4) }}</span>
+                                @else
+                                    <span class="text-[#5B6573]">—</span>
+                                @endif
+                            </td>
+                        @endforeach
+                        <td class="px-4 py-3 text-right font-mono font-extrabold text-[#243C61] bg-[#E4EDFF]/45 tabular-nums whitespace-nowrap">
+                            {{ number_format($r->total_skor_saw, 4) }}
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</details>
+@endif
 @endsection

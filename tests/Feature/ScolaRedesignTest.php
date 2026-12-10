@@ -799,4 +799,73 @@ class ScolaRedesignTest extends TestCase
         $this->assertNotEmpty($p2->fresh()->catatan_admin);
         $this->assertEquals('ditolak', $p3->fresh()->status_tahap);
     }
+
+    public function test_reviewer_saw_handles_zero_income_preserves_submitted_status_shows_matrix_and_stale_banner(): void
+    {
+        $reviewer = User::where('role', 'reviewer')->firstOrFail();
+
+        $beasiswa = Beasiswa::create([
+            'nama_program' => 'Beasiswa Uji Matriks SAW 2026',
+            'kategori' => 'Bantuan Ekonomi',
+            'penyelenggara' => 'UNIKA Soegijapranata',
+            'kuota' => 2,
+            'tgl_buka' => now()->toDateString(),
+            'tgl_tutup' => now()->addDays(20)->toDateString(),
+            'ipk_minimal' => 3.00,
+            'status' => 'buka',
+        ]);
+
+        $profils = ProfilMahasiswa::orderBy('id')->take(2)->get();
+        $profils[0]->update(['ipk' => 3.60, 'penghasilan_ortu' => 0, 'jumlah_tanggungan' => 4, 'skor_prestasi' => 80]);
+        $profils[1]->update(['ipk' => 3.60, 'penghasilan_ortu' => 2000000, 'jumlah_tanggungan' => 4, 'skor_prestasi' => 80]);
+
+        $pVerified = PengajuanBeasiswa::create([
+            'profil_id' => $profils[0]->id,
+            'beasiswa_id' => $beasiswa->id,
+            'nomor_pendaftaran' => 'SCL-MTX-001',
+            'status_tahap' => 'verifikasi_berkas',
+            'tgl_pengajuan' => now(),
+        ]);
+
+        $pSubmitted = PengajuanBeasiswa::create([
+            'profil_id' => $profils[1]->id,
+            'beasiswa_id' => $beasiswa->id,
+            'nomor_pendaftaran' => 'SCL-MTX-002',
+            'status_tahap' => 'submitted',
+            'tgl_pengajuan' => now(),
+        ]);
+
+        $this->actingAs($reviewer)
+            ->post("/reviewer/beasiswa/{$beasiswa->id}/hitung-saw")
+            ->assertRedirect("/reviewer/dashboard?beasiswa_id={$beasiswa->id}");
+
+        // Status verifikasi_berkas naik ke seleksi_saw, tetapi submitted tetap submitted (belum diverifikasi Admin)
+        $this->assertEquals('seleksi_saw', $pVerified->fresh()->status_tahap);
+        $this->assertEquals('submitted', $pSubmitted->fresh()->status_tahap);
+
+        // Normalisasi C2 untuk gaji Rp 2.000.000 tidak hancur menjadi ~0 meski ada kandidat bergaji Rp 0
+        $c2Submitted = $pSubmitted->penilaianSaw()
+            ->whereHas('kriteria', fn ($q) => $q->where('kode_kriteria', 'C2'))
+            ->firstOrFail();
+        $this->assertEquals(1.0, round((float) $c2Submitted->nilai_normalisasi, 4));
+
+        // Dashboard menampilkan panel matriks normalisasi dan tidak menampilkan banner stale saat baru dihitung
+        $this->actingAs($reviewer)
+            ->get("/reviewer/dashboard?beasiswa_id={$beasiswa->id}")
+            ->assertStatus(200)
+            ->assertSee('Matriks Normalisasi SAW')
+            ->assertSee('R = 1.0000')
+            ->assertDontSee('Skor SAW Perlu Dihitung Ulang');
+
+        // Setelah skor prestasi diubah di waktu berikutnya, banner "Skor SAW Perlu Dihitung Ulang" harus muncul
+        $this->travel(2)->minutes();
+        $this->actingAs($reviewer)
+            ->patch("/reviewer/pengajuan/{$pVerified->id}/skor-prestasi", ['skor_prestasi' => 95])
+            ->assertRedirect();
+
+        $this->actingAs($reviewer)
+            ->get("/reviewer/dashboard?beasiswa_id={$beasiswa->id}")
+            ->assertStatus(200)
+            ->assertSee('Skor SAW Perlu Dihitung Ulang');
+    }
 }

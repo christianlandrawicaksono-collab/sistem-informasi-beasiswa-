@@ -77,6 +77,8 @@ class ReviewerController extends Controller
         $ranking = collect();
         $pelamarList = collect();
         $prodiOptions = collect();
+        $sawNeedsRecalculation = false;
+        $sawStaleReason = null;
         $stats = [
             'total' => 0,
             'siap_saw' => 0,
@@ -129,6 +131,40 @@ class ReviewerController extends Controller
             $ranking = $applyFilters(
                 $allPelamar->whereNotNull('total_skor_saw')->sortByDesc('total_skor_saw')->values()
             );
+
+            // Deteksi apakah skor SAW sudah basi (ada perubahan bobot, data pelamar, atau kandidat eligible baru)
+            $rankedAll = $allPelamar->whereNotNull('total_skor_saw');
+            if ($rankedAll->isNotEmpty()) {
+                $lastSawAt = $rankedAll
+                    ->flatMap(fn ($p) => $p->penilaianSaw)
+                    ->max('updated_at');
+
+                $hasUnrankedEligible = $allPelamar->contains(function ($p) use ($ipkMin) {
+                    return $p->profil
+                        && (float) $p->profil->ipk >= $ipkMin
+                        && in_array($p->status_tahap, ['submitted', 'verifikasi_berkas', 'seleksi_saw', 'diterima'], true)
+                        && $p->total_skor_saw === null;
+                });
+
+                if ($hasUnrankedEligible) {
+                    $sawNeedsRecalculation = true;
+                    $sawStaleReason = 'Ada pelamar baru yang memenuhi syarat IPK tetapi belum masuk perhitungan SAW.';
+                } elseif ($lastSawAt) {
+                    $latestKriteriaAt = $beasiswaDipilih->kriteria->max('updated_at');
+                    $latestProfilAt = $allPelamar->map(fn ($p) => $p->profil?->updated_at)->filter()->max();
+
+                    if ($latestKriteriaAt && $latestKriteriaAt->gt($lastSawAt)) {
+                        $sawNeedsRecalculation = true;
+                        $sawStaleReason = 'Bobot atau sifat kriteria SAW baru saja diperbarui setelah perhitungan terakhir.';
+                    } elseif ($beasiswaDipilih->updated_at && $beasiswaDipilih->updated_at->gt($lastSawAt)) {
+                        $sawNeedsRecalculation = true;
+                        $sawStaleReason = 'Pengaturan program (seperti syarat IPK minimal atau kuota) berubah setelah perhitungan terakhir.';
+                    } elseif ($latestProfilAt && $latestProfilAt->gt($lastSawAt)) {
+                        $sawNeedsRecalculation = true;
+                        $sawStaleReason = 'Data akademik, ekonomi, atau skor prestasi pelamar diperbarui setelah perhitungan terakhir.';
+                    }
+                }
+            }
         }
 
         return view('reviewer.dashboard', compact(
@@ -140,7 +176,9 @@ class ReviewerController extends Controller
             'stats',
             'kelayakan',
             'statusTahap',
-            'prodi'
+            'prodi',
+            'sawNeedsRecalculation',
+            'sawStaleReason'
         ));
     }
 
@@ -204,21 +242,22 @@ class ReviewerController extends Controller
         foreach ($pelamars as $pelamar) {
             $profil = $pelamar->profil;
             $matrixX[$pelamar->id] = [
-                'C1' => (float) ($profil->ipk ?: 0),
-                'C2' => (float) ($profil->penghasilan_ortu ?: 1), // hindari div by zero
-                'C3' => (float) ($profil->jumlah_tanggungan ?: 0),
-                'C4' => (float) ($profil->skor_prestasi ?: 0),
+                'C1' => (float) ($profil->ipk ?? 0),
+                'C2' => (float) ($profil->penghasilan_ortu ?? 0),
+                'C3' => (float) ($profil->jumlah_tanggungan ?? 0),
+                'C4' => (float) ($profil->skor_prestasi ?? 0),
             ];
         }
 
-        // 2. Cari Nilai Max dan Min per Kriteria
+        // 2. Cari Nilai Max dan Min Positif per Kriteria (agar nilai 0 pada cost tidak mendistorsi rasio kandidat lain)
         $maxValues = [];
         $minValues = [];
         foreach ($kriterias as $k) {
             $kode = $k->kode_kriteria;
             $columnValues = array_column($matrixX, $kode);
+            $positiveValues = array_filter($columnValues, fn ($val) => $val > 0);
             $maxValues[$kode] = !empty($columnValues) ? max($columnValues) : 1;
-            $minValues[$kode] = !empty($columnValues) ? min(array_filter($columnValues) ?: [1]) : 1;
+            $minValues[$kode] = !empty($positiveValues) ? min($positiveValues) : 1;
         }
 
         // 3. Normalisasi Matriks R dan Hitung Preferensi V
@@ -230,18 +269,18 @@ class ReviewerController extends Controller
                 $x_ij = $matrixX[$pelamar->id][$kode];
                 $bobotPersen = $k->bobot / 100; // e.g. 40% -> 0.40
 
-                // Normalisasi SAW: Benefit = x_ij / max, Cost = min / x_ij
+                // Normalisasi SAW: Benefit = x_ij / max, Cost = min_positif / x_ij (nilai <= 0 dianggap optimal = 1)
                 if ($k->sifat === 'cost') {
-                    $r_ij = $x_ij > 0 ? ($minValues[$kode] / $x_ij) : 1;
+                    $r_ij = $x_ij > 0 ? ($minValues[$kode] / $x_ij) : 1.0;
                 } else {
-                    $r_ij = $maxValues[$kode] > 0 ? ($x_ij / $maxValues[$kode]) : 0;
+                    $r_ij = $maxValues[$kode] > 0 ? ($x_ij / $maxValues[$kode]) : 0.0;
                 }
 
                 $nilaiTerbobot = $bobotPersen * $r_ij;
                 $totalSkor += $nilaiTerbobot;
 
-                // Simpan detail per kriteria
-                PenilaianSaw::updateOrCreate(
+                // Simpan detail per kriteria (sentuh updated_at agar penanda stale SAW akurat)
+                $penilaian = PenilaianSaw::updateOrCreate(
                     [
                         'pengajuan_id' => $pelamar->id,
                         'kriteria_id' => $k->id,
@@ -252,11 +291,17 @@ class ReviewerController extends Controller
                         'nilai_terbobot' => $nilaiTerbobot,
                     ]
                 );
+                $penilaian->touch();
             }
+
+            // Hanya naikkan status dari verifikasi_berkas -> seleksi_saw; pelamar submitted tetap menunggu verifikasi Admin
+            $nextStatus = $pelamar->status_tahap === 'verifikasi_berkas'
+                ? 'seleksi_saw'
+                : $pelamar->status_tahap;
 
             $pelamar->update([
                 'total_skor_saw' => $totalSkor,
-                'status_tahap' => $pelamar->status_tahap === 'diterima' ? 'diterima' : 'seleksi_saw',
+                'status_tahap' => $nextStatus,
             ]);
         }
 

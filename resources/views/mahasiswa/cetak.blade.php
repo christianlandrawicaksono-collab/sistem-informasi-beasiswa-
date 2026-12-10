@@ -66,7 +66,7 @@
             </div>
 
             @if($pengajuan->catatan_admin)
-                <div class="mb-6 p-4 rounded-xl bg-[#FFFBE0] border border-[#3C1950]/20 text-xs">
+                <div class="sc-origami-callout mb-6 p-4 text-xs print:shadow-none">
                     <span class="font-extrabold text-[#3C1950] block mb-1">Catatan Tim Seleksi</span>
                     <p class="text-[#16121C] font-medium leading-relaxed">{{ $pengajuan->catatan_admin }}</p>
                 </div>

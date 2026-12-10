@@ -28,9 +28,9 @@
                 </p>
             </div>
 
-            <!-- Search Bar Inside Hero -->
+            <!-- Search Bar Inside Hero (Origami Selected vs Deselected) -->
             <div>
-                <form action="{{ route('landing') }}" method="GET" class="bg-[#FCFBF7] p-2 rounded-2xl border-[1.5px] border-[#FFEB55] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <form action="{{ route('landing') }}" method="GET" class="sc-search-origami p-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <div class="flex-1 relative flex items-center">
                         <svg class="size-4.5 text-[#3C1950]/70 absolute left-3.5 pointer-events-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="11" cy="11" r="8"/>
@@ -207,16 +207,14 @@
                 <button type="button"
                     data-journey-step="{{ $step['num'] }}"
                     data-active="{{ $idx === 0 ? 'true' : 'false' }}"
-                    class="group text-left p-3.5 rounded-xl transition cursor-pointer border-[1.5px] border-[#3C1950]/10 bg-[#FCFBF7]
-                           data-[active=true]:bg-[#3C1950] data-[active=true]:border-[#3C1950] data-[active=true]:shadow-[3px_3px_0_#FFEB55]
-                           hover:border-[#3C1950]/40">
+                    class="sc-origami-step group text-left p-3.5 cursor-pointer">
                     <span class="font-mono text-xs font-extrabold block mb-1 text-[#5B5366] group-data-[active=true]:text-[#FFEB55]">{{ $step['num'] }}</span>
                     <span class="text-xs sm:text-sm font-bold text-[#16121C] group-data-[active=true]:text-[#FCFBF7] block leading-snug">{{ $step['title'] }}</span>
                 </button>
             @endforeach
         </div>
 
-        <div class="mt-4 p-5 rounded-xl bg-[#FCFBF7] border-[1.5px] border-[#3C1950]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="sc-origami-callout mt-5 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             @foreach($journeySteps as $idx => $step)
                 <div data-journey-panel="{{ $step['num'] }}" class="{{ $idx === 0 ? '' : 'hidden' }} flex-1">
                     <h3 class="text-base font-extrabold text-[#3C1950] mb-1">{{ $step['num'] }} · {{ $step['title'] }}</h3>
@@ -244,24 +242,27 @@
 <section data-motion="reveal" class="mb-8">
     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div class="ws-panel p-6 md:col-span-2">
-            <h2 class="font-display text-lg font-bold text-[#3C1950] mb-4">Yang Sering Ditanyain Mahasiswa</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
-                <div class="p-4 rounded-xl bg-[#FCFBF7] border border-[#3C1950]/12">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h2 class="font-display text-lg font-bold text-[#3C1950]">Yang Sering Ditanyain Mahasiswa</h2>
+                <span class="text-[11px] font-mono font-bold text-[#5B5366]">Klik kotak buat sorot</span>
+            </div>
+            <div data-selectable-group="faq" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <button type="button" data-selectable-box data-selected="true" aria-pressed="true" class="sc-origami-frame p-4 text-left cursor-pointer">
                     <h3 class="font-bold text-[#3C1950] text-xs mb-1.5">Format berkas apa aja yang diterima?</h3>
                     <p class="text-xs text-[#5B5366] leading-relaxed">Bisa pakai <em>file</em> <strong>PDF</strong>, <strong>JPG</strong>, atau <strong>PNG</strong> (maksimal 3 MB per dokumen). Jadi foto KHS atau <em>scan</em> PDF sama-sama aman.</p>
-                </div>
-                <div class="p-4 rounded-xl bg-[#FCFBF7] border border-[#3C1950]/12">
+                </button>
+                <button type="button" data-selectable-box data-selected="false" aria-pressed="false" class="sc-origami-frame p-4 text-left cursor-pointer">
                     <h3 class="font-bold text-[#3C1950] text-xs mb-1.5">Skor prestasi di profil kok gak bisa diisi?</h3>
                     <p class="text-xs text-[#5B5366] leading-relaxed">Sengaja dikunci biar adil. Kamu cukup <em>upload</em> sertifikat prestasi, nanti tim <em>reviewer</em> yang kasih nilai sesuai rubrik.</p>
-                </div>
-                <div class="p-4 rounded-xl bg-[#FCFBF7] border border-[#3C1950]/12">
+                </button>
+                <button type="button" data-selectable-box data-selected="false" aria-pressed="false" class="sc-origami-frame p-4 text-left cursor-pointer">
                     <h3 class="font-bold text-[#3C1950] text-xs mb-1.5">Boleh daftar lebih dari satu beasiswa?</h3>
                     <p class="text-xs text-[#5B5366] leading-relaxed">Boleh banget, selama IPK kamu memenuhi syarat minimal programnya dan masa pendaftarannya masih buka.</p>
-                </div>
-                <div class="p-4 rounded-xl bg-[#FCFBF7] border border-[#3C1950]/12">
+                </button>
+                <button type="button" data-selectable-box data-selected="false" aria-pressed="false" class="sc-origami-frame p-4 text-left cursor-pointer">
                     <h3 class="font-bold text-[#3C1950] text-xs mb-1.5">Gimana cara tahu kalau berkas ditolak?</h3>
                     <p class="text-xs text-[#5B5366] leading-relaxed">Status per dokumen dan catatan revisi dari Admin langsung tampil di <em>dashboard</em>, jadi kamu bisa <em>upload</em> ulang tanpa nunggu lama.</p>
-                </div>
+                </button>
             </div>
         </div>
 

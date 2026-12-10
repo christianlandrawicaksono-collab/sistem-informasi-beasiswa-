@@ -214,21 +214,213 @@
 
 .ws-input {
     width: 100%;
-    border-radius: var(--ws-radius-control);
-    border: 1.5px solid var(--ws-border-strong);
-    background-color: #FFFFFF;
+    border-radius: 3px 12px 3px 12px;
+    border: 1.5px dashed rgba(60, 25, 80, 0.34);
+    background-color: #FAF7F0;
+    background-image: linear-gradient(135deg, rgba(60, 25, 80, 0.14) 0 7px, transparent 7px);
     color: var(--sc-ink);
-    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+    box-shadow: 0 0 0 transparent;
+    transition: border-color 180ms ease, border-style 180ms ease, box-shadow 200ms var(--sc-ease), transform 200ms var(--sc-ease), background-color 180ms ease;
+}
+.ws-input:hover:not(:disabled):not(:focus) {
+    border-style: solid;
+    border-color: rgba(60, 25, 80, 0.52);
+    background-color: #FFFFFF;
+    transform: translate(-1px, -1px);
+    box-shadow: 2px 2px 0 rgba(60, 25, 80, 0.18);
 }
 .ws-input:focus {
     outline: none;
+    border-style: solid;
+    border-width: 2px;
     border-color: var(--sc-obsidian);
-    box-shadow: 0 0 0 3px rgba(255, 235, 85, 0.55);
+    background-color: #FFFFFF;
+    background-image: linear-gradient(135deg, #FFEB55 0 10px, transparent 10px);
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 #FFEB55, 6px 6px 0 #3C1950;
 }
 .ws-input:disabled {
+    border-style: dotted;
     background-color: #F2EFEA;
+    background-image: none;
     color: #5B5366;
     cursor: not-allowed;
+    opacity: 0.78;
+}
+
+/* Highlight field label automatically when its textbox is selected (:focus) */
+div:has(> .ws-input:focus) > label {
+    color: #3C1950;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    transition: transform 180ms var(--sc-ease), color 180ms ease;
+}
+div:has(> .ws-input:focus) > label::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: #FFEB55;
+    border: 1.5px solid #3C1950;
+    transform: rotate(45deg);
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Geometric Origami / Cut-Corner Layered Textboxes (Selected vs Deselected)
+   ========================================================================== */
+.sc-origami-frame {
+    position: relative;
+    border-radius: 4px 18px 4px 18px;
+    border: 1.5px dashed rgba(60, 25, 80, 0.32);
+    background: #FCFBF7;
+    transition: transform 220ms var(--sc-ease), box-shadow 220ms var(--sc-ease), border-color 200ms ease, background-color 200ms ease;
+}
+.sc-origami-frame::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    width: 14px;
+    height: 14px;
+    background: linear-gradient(135deg, rgba(60, 25, 80, 0.22) 50%, transparent 50%);
+    pointer-events: none;
+    transition: background 200ms ease, width 200ms var(--sc-ease), height 200ms var(--sc-ease);
+}
+.sc-origami-frame:hover {
+    border-style: solid;
+    border-color: rgba(60, 25, 80, 0.55);
+    transform: translate(-1.5px, -1.5px);
+    box-shadow: 3px 3px 0 rgba(60, 25, 80, 0.16);
+}
+.sc-origami-frame:focus-within,
+.sc-origami-frame[data-selected="true"],
+.sc-origami-frame[data-active="true"] {
+    border-style: solid;
+    border-width: 2px;
+    border-color: #3C1950;
+    background: #FFFFFF;
+    transform: translate(-3px, -3px);
+    box-shadow: 5px 5px 0 #FFEB55, 7px 7px 0 #3C1950;
+}
+.sc-origami-frame:focus-within::after,
+.sc-origami-frame[data-selected="true"]::after,
+.sc-origami-frame[data-active="true"]::after {
+    width: 18px;
+    height: 18px;
+    background: linear-gradient(135deg, #FFEB55 50%, transparent 50%);
+}
+
+/* Bold Layered Origami Callout Box (Inspired by geometric dashed-wireframe banner) */
+.sc-origami-callout {
+    position: relative;
+    isolation: isolate;
+    border-radius: 4px 18px 4px 18px;
+    border: 2px solid #3C1950;
+    background: #FFFBE0;
+    box-shadow: 5px 5px 0 #3C1950;
+    transition: transform 220ms var(--sc-ease), box-shadow 220ms var(--sc-ease);
+}
+.sc-origami-callout::before {
+    content: '';
+    position: absolute;
+    inset: -6px -6px 6px 6px;
+    border: 1.5px dashed rgba(60, 25, 80, 0.38);
+    border-radius: 4px 20px 4px 20px;
+    pointer-events: none;
+    z-index: -1;
+    transition: transform 220ms var(--sc-ease), border-color 200ms ease;
+}
+.sc-origami-callout::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 20px;
+    height: 20px;
+    background: linear-gradient(315deg, #FFEB55 50%, transparent 50%);
+    pointer-events: none;
+}
+.sc-origami-callout:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 7px 7px 0 #3C1950;
+}
+.sc-origami-callout:hover::before {
+    transform: translate(2px, -2px);
+    border-color: #3C1950;
+}
+
+/* Selectable Origami Step Tile (Bold Deselected vs Selected State) */
+.sc-origami-step {
+    position: relative;
+    isolation: isolate;
+    border-radius: 4px 16px 4px 16px;
+    border: 1.5px dashed rgba(60, 25, 80, 0.30);
+    background: #FCFBF7;
+    color: #5B5366;
+    transition: transform 220ms var(--sc-ease), box-shadow 220ms var(--sc-ease), background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+.sc-origami-step::before {
+    content: '';
+    position: absolute;
+    inset: 4px -4px -4px 4px;
+    border: 1.5px dashed transparent;
+    border-radius: 4px 16px 4px 16px;
+    pointer-events: none;
+    z-index: -1;
+    transition: border-color 200ms ease, transform 220ms var(--sc-ease);
+}
+.sc-origami-step::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 0 14px 14px 0;
+    border-color: transparent rgba(60, 25, 80, 0.14) transparent transparent;
+    pointer-events: none;
+    transition: border-color 200ms ease;
+}
+.sc-origami-step:hover:not([data-active="true"]) {
+    border-style: solid;
+    border-color: rgba(60, 25, 80, 0.5);
+    background: #FFFFFF;
+    transform: translate(-1.5px, -1.5px);
+}
+.sc-origami-step[data-active="true"] {
+    border-style: solid;
+    border-width: 2px;
+    border-color: #3C1950;
+    background: #3C1950;
+    color: #FCFBF7;
+    transform: translate(-3px, -3px);
+    box-shadow: 5px 5px 0 #FFEB55;
+}
+.sc-origami-step[data-active="true"]::before {
+    border-color: rgba(60, 25, 80, 0.55);
+    transform: translate(3px, 3px);
+}
+.sc-origami-step[data-active="true"]::after {
+    border-color: transparent #FFEB55 transparent transparent;
+}
+
+/* Hero Search Origami Bar (Deselected vs Focus-Within Selected) */
+.sc-search-origami {
+    position: relative;
+    border-radius: 4px 18px 4px 18px;
+    border: 1.5px dashed rgba(255, 235, 85, 0.65);
+    background: #FCFBF7;
+    transition: transform 220ms var(--sc-ease), box-shadow 220ms var(--sc-ease), border-color 180ms ease, border-style 180ms ease;
+}
+.sc-search-origami:focus-within {
+    border-style: solid;
+    border-width: 2px;
+    border-color: #FFEB55;
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 #FFEB55;
 }
 
 .ws-btn {
@@ -351,20 +543,108 @@ html.dark .swiss-card-obsidian {
 }
 
 html.dark .ws-input {
-    background-color: #150A1E;
+    background-color: #1A0D25;
+    background-image: linear-gradient(135deg, rgba(255, 235, 85, 0.16) 0 7px, transparent 7px);
     color: #FCFBF7;
-    border-color: rgba(255, 235, 85, 0.24);
+    border: 1.5px dashed rgba(255, 235, 85, 0.30);
+}
+html.dark .ws-input:hover:not(:disabled):not(:focus) {
+    border-style: solid;
+    border-color: rgba(255, 235, 85, 0.55);
+    background-color: #21102F;
+    box-shadow: 2px 2px 0 rgba(255, 235, 85, 0.22);
 }
 html.dark .ws-input::placeholder {
     color: rgba(200, 188, 214, 0.55);
 }
 html.dark .ws-input:focus {
+    border-style: solid;
+    border-width: 2px;
     border-color: #FFEB55;
-    box-shadow: 0 0 0 3px rgba(255, 235, 85, 0.24);
+    background-color: #120819;
+    background-image: linear-gradient(135deg, #FFEB55 0 10px, transparent 10px);
+    box-shadow: 4px 4px 0 #51256B, 6px 6px 0 #FFEB55;
 }
 html.dark .ws-input:disabled {
+    border-style: dotted;
     background-color: #21112D;
+    background-image: none;
     color: #A597B8;
+}
+html.dark div:has(> .ws-input:focus) > label {
+    color: #FFEB55 !important;
+}
+html.dark div:has(> .ws-input:focus) > label::before {
+    background: #FFEB55;
+    border-color: #FCFBF7;
+}
+
+/* Dark Mode Origami Frames, Steps, Callouts & Search Bar */
+html.dark .sc-origami-frame {
+    background: #1B0D26;
+    border-color: rgba(255, 235, 85, 0.28);
+}
+html.dark .sc-origami-frame::after {
+    background: linear-gradient(135deg, rgba(255, 235, 85, 0.25) 50%, transparent 50%);
+}
+html.dark .sc-origami-frame:hover {
+    border-color: rgba(255, 235, 85, 0.6);
+    background: #221030;
+    box-shadow: 3px 3px 0 rgba(255, 235, 85, 0.2);
+}
+html.dark .sc-origami-frame:focus-within,
+html.dark .sc-origami-frame[data-selected="true"],
+html.dark .sc-origami-frame[data-active="true"] {
+    border-color: #FFEB55;
+    background: #2A133B;
+    box-shadow: 5px 5px 0 #51256B, 7px 7px 0 #FFEB55;
+}
+
+html.dark .sc-origami-callout {
+    background: #241033;
+    border-color: #FFEB55;
+    box-shadow: 5px 5px 0 #FFEB55;
+}
+html.dark .sc-origami-callout::before {
+    border-color: rgba(255, 235, 85, 0.38);
+}
+
+html.dark .sc-origami-step {
+    background: #1B0D26;
+    border-color: rgba(255, 235, 85, 0.26);
+    color: #C8BCD6;
+}
+html.dark .sc-origami-step::after {
+    border-color: transparent rgba(255, 235, 85, 0.2) transparent transparent;
+}
+html.dark .sc-origami-step:hover:not([data-active="true"]) {
+    background: #241133;
+    border-color: rgba(255, 235, 85, 0.55);
+}
+html.dark .sc-origami-step[data-active="true"] {
+    background: #FFEB55;
+    border-color: #FFEB55;
+    color: #220D30;
+    box-shadow: 5px 5px 0 #51256B;
+}
+html.dark .sc-origami-step[data-active="true"] *,
+html.dark .sc-origami-step[data-active="true"] span {
+    color: #220D30 !important;
+}
+html.dark .sc-origami-step[data-active="true"]::before {
+    border-color: rgba(255, 235, 85, 0.5);
+}
+html.dark .sc-origami-step[data-active="true"]::after {
+    border-color: transparent #3C1950 transparent transparent;
+}
+
+html.dark .sc-search-origami {
+    background: #160A1F;
+    border-color: rgba(255, 235, 85, 0.45);
+}
+html.dark .sc-search-origami:focus-within {
+    border-color: #FFEB55;
+    box-shadow: 5px 5px 0 #FFEB55;
 }
 
 html.dark .ws-btn-primary,
@@ -565,8 +845,17 @@ html.dark footer.bg-\[\#220D30\] {
     .ws-panel,
     .ws-card,
     .nomu-panel,
-    .nomu-card {
+    .nomu-card,
+    .sc-origami-callout,
+    .sc-origami-frame,
+    .sc-origami-step {
         box-shadow: none !important;
+        transform: none !important;
+    }
+
+    .sc-origami-callout::before,
+    .sc-origami-step::before {
+        display: none !important;
     }
 
     table {

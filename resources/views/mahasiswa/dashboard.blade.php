@@ -136,7 +136,7 @@
                 $isCompleted = $idx < $currentIdx;
                 $isCurrent = $idx === $currentIdx;
             @endphp
-            <div data-active="{{ $isCurrent ? 'true' : 'false' }}" class="sc-origami-step p-3.5 {{ $isCompleted ? '!border-[#1B7A5E]/40 !bg-[#E5F3EE]/60' : '' }}">
+            <div data-active="{{ $isCurrent ? 'true' : 'false' }}" data-completed="{{ $isCompleted ? 'true' : 'false' }}" class="sc-origami-step p-3.5">
                 <div class="flex items-center justify-between mb-1.5">
                     <span class="font-mono text-[11px] font-extrabold {{ $isCurrent ? 'text-[#FFEB55]' : ($isCompleted ? 'text-[#1B7A5E]' : 'text-[#5B5366]') }}">
                         {{ $steps[$sKey]['num'] }}

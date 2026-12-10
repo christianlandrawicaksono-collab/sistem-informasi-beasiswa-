@@ -390,6 +390,14 @@ div:has(> .ws-input:focus) > label::before {
     background: #FFFFFF;
     transform: translate(-1.5px, -1.5px);
 }
+.sc-origami-step[data-completed="true"] {
+    border-style: solid;
+    border-color: rgba(27, 122, 94, 0.42);
+    background: #E5F3EE;
+}
+.sc-origami-step[data-completed="true"]::after {
+    border-color: transparent rgba(27, 122, 94, 0.45) transparent transparent;
+}
 .sc-origami-step[data-active="true"] {
     border-style: solid;
     border-width: 2px;
@@ -738,6 +746,19 @@ html.dark .sc-origami-step::after {
 html.dark .sc-origami-step:hover:not([data-active="true"]) {
     background: #241133;
     border-color: rgba(255, 235, 85, 0.55);
+}
+html.dark .sc-origami-step[data-completed="true"] {
+    background: #102A27;
+    border-style: solid;
+    border-color: rgba(94, 234, 212, 0.42);
+    box-shadow: 3px 3px 0 rgba(9, 25, 23, 0.85);
+}
+html.dark .sc-origami-step[data-completed="true"]::after {
+    border-color: transparent rgba(94, 234, 212, 0.55) transparent transparent;
+}
+html.dark .sc-origami-step[data-completed="true"]:hover {
+    background: #143632;
+    border-color: rgba(94, 234, 212, 0.72);
 }
 html.dark .sc-origami-step[data-active="true"] {
     background: #FFEB55;

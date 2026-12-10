@@ -446,4 +446,89 @@ class ScolaRedesignTest extends TestCase
             ->get("/mahasiswa/pengajuan/{$pengajuan->id}/cetak")
             ->assertStatus(403);
     }
+
+    public function test_reviewer_and_admin_can_export_saw_ranking_csv_while_mahasiswa_is_forbidden(): void
+    {
+        $reviewer = User::where('role', 'reviewer')->firstOrFail();
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $mahasiswa = User::where('role', 'mahasiswa')->firstOrFail();
+        $beasiswa = Beasiswa::firstOrFail();
+        $beasiswa->update(['kuota' => 2]);
+
+        foreach (ProfilMahasiswa::all() as $profil) {
+            PengajuanBeasiswa::firstOrCreate(
+                ['profil_id' => $profil->id, 'beasiswa_id' => $beasiswa->id],
+                [
+                    'nomor_pendaftaran' => 'SCL-CSV-' . $profil->id,
+                    'status_tahap' => 'submitted',
+                    'tgl_pengajuan' => now(),
+                ]
+            );
+        }
+
+        $this->actingAs($reviewer)
+            ->post("/reviewer/beasiswa/{$beasiswa->id}/hitung-saw")
+            ->assertRedirect();
+
+        $reviewerResponse = $this->actingAs($reviewer)
+            ->get("/reviewer/beasiswa/{$beasiswa->id}/export-csv");
+
+        $reviewerResponse->assertStatus(200);
+        $this->assertStringContainsString('text/csv', strtolower((string) $reviewerResponse->headers->get('Content-Type')));
+        $this->assertStringContainsString('.csv', (string) $reviewerResponse->headers->get('Content-Disposition'));
+
+        $csv = $reviewerResponse->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
+        $this->assertStringContainsString('Peringkat', $csv);
+        $this->assertStringContainsString('Nomor Pendaftaran', $csv);
+        $this->assertStringContainsString('Skor SAW (Vi)', $csv);
+        $this->assertStringContainsString('Rekomendasi', $csv);
+        $this->assertStringContainsString('Christian Landra Wicaksono', $csv);
+        $this->assertStringContainsString('24.N2.0003', $csv);
+        $this->assertStringContainsString('Masuk Kuota', $csv);
+        $this->assertStringContainsString('Cadangan', $csv);
+
+        $adminResponse = $this->actingAs($admin)
+            ->get("/reviewer/beasiswa/{$beasiswa->id}/export-csv");
+
+        $adminResponse->assertStatus(200);
+        $this->assertStringContainsString('text/csv', strtolower((string) $adminResponse->headers->get('Content-Type')));
+        $this->assertStringContainsString('Christian Landra Wicaksono', $adminResponse->streamedContent());
+
+        $this->actingAs($mahasiswa)
+            ->get("/reviewer/beasiswa/{$beasiswa->id}/export-csv")
+            ->assertStatus(403);
+    }
+
+    public function test_closed_beasiswa_remains_visible_on_reviewer_dashboard(): void
+    {
+        $reviewer = User::where('role', 'reviewer')->firstOrFail();
+        $beasiswas = Beasiswa::orderBy('id')->get();
+        $openBeasiswa = $beasiswas->first();
+        $closedBeasiswa = $beasiswas->skip(1)->firstOrFail();
+
+        $closedBeasiswa->update(['status' => 'tutup']);
+
+        $response = $this->actingAs($reviewer)
+            ->get('/reviewer/dashboard');
+
+        $response->assertStatus(200)
+            ->assertSee('[Tutup] ' . $closedBeasiswa->nama_program);
+
+        $html = $response->getContent();
+        $selectStart = strpos($html, 'id="filter-beasiswa"');
+        $this->assertNotFalse($selectStart);
+        $openPos = strpos($html, $openBeasiswa->nama_program, $selectStart);
+        $closedPos = strpos($html, '[Tutup] ' . $closedBeasiswa->nama_program, $selectStart);
+        $this->assertNotFalse($openPos);
+        $this->assertNotFalse($closedPos);
+        $this->assertLessThan($closedPos, $openPos);
+
+        $this->actingAs($reviewer)
+            ->get("/reviewer/dashboard?beasiswa_id={$closedBeasiswa->id}")
+            ->assertStatus(200)
+            ->assertSee($closedBeasiswa->nama_program)
+            ->assertSee('Program Tutup')
+            ->assertSee("/reviewer/beasiswa/{$closedBeasiswa->id}/export-csv");
+    }
 }

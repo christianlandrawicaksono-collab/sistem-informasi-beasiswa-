@@ -9,15 +9,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="nomu-ambient-bg text-[#0F151D] min-h-screen flex flex-col selection:bg-[#FFEAE3] selection:text-[#0F151D]">
+<body class="nomu-ambient-bg text-[#0F151D] min-h-screen flex flex-col selection:bg-[#FFEAE3] selection:text-[#0F151D] print:bg-white">
 
     <!-- Scroll Progress Hairline -->
-    <div class="fixed top-0 left-0 right-0 h-[3px] z-50 pointer-events-none">
+    <div class="fixed top-0 left-0 right-0 h-[3px] z-50 pointer-events-none print:hidden">
         <div data-motion="scroll-progress" class="h-full origin-left bg-linear-to-r from-[#F13F07] to-[#FF7448]" style="transform: scaleX(0);"></div>
     </div>
 
     <!-- Floating Pill Navbar (Inspired by Nomu.store) -->
-    <header class="sticky top-4 z-40 px-4 sm:px-6 lg:px-8 pt-2">
+    <header class="sticky top-4 z-40 px-4 sm:px-6 lg:px-8 pt-2 print:hidden">
         <div class="max-w-6xl mx-auto">
             <nav class="nomu-nav-pill rounded-full px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4" aria-label="Navigasi utama">
                 <!-- Brand -->
@@ -118,7 +118,7 @@
     </header>
 
     <!-- Flash Alerts -->
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-5 w-full">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-5 w-full print:hidden">
         @if(session('success'))
             <div role="status" class="p-4 mb-4 rounded-2xl bg-[#E5F3EE] border border-[#237C65]/20 text-[#185947] flex items-center gap-3 shadow-xs">
                 <svg class="size-5 shrink-0 text-[#237C65]" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -142,12 +142,12 @@
     </div>
 
     <!-- Main Content -->
-    <main class="flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full">
+    <main class="flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full print:max-w-none print:px-0 print:py-0">
         @yield('content')
     </main>
 
     <!-- Nomu-Inspired Dark Editorial Footer -->
-    <footer class="bg-[#0D1117] text-[#FFF9F6] mt-20 rounded-t-[32px] sm:rounded-t-[48px]">
+    <footer class="bg-[#0D1117] text-[#FFF9F6] mt-20 rounded-t-[32px] sm:rounded-t-[48px] print:hidden">
         <div class="max-w-6xl mx-auto px-6 sm:px-8 py-12">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-white/10">
                 <div class="md:col-span-6 space-y-3">

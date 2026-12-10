@@ -8,7 +8,9 @@ use App\Models\PengajuanBeasiswa;
 use App\Models\PenilaianSaw;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReviewerController extends Controller
 {
@@ -59,7 +61,8 @@ class ReviewerController extends Controller
     {
         $beasiswas = Beasiswa::with('kriteria')
             ->withCount('pengajuan')
-            ->where('status', 'buka')
+            ->orderByRaw("CASE WHEN status = 'buka' THEN 0 ELSE 1 END")
+            ->orderBy('id')
             ->get();
 
         $selectedId = $request->integer('beasiswa_id');
@@ -276,5 +279,95 @@ class ReviewerController extends Controller
         return redirect()
             ->route('reviewer.dashboard', ['beasiswa_id' => $beasiswa->id])
             ->with('success', $msg);
+    }
+
+    /**
+     * Ekspor Rekap Ranking SAW ke CSV (UTF-8 BOM untuk Excel)
+     */
+    public function exportCsv(Beasiswa $beasiswa): StreamedResponse
+    {
+        $ranking = PengajuanBeasiswa::with('profil')
+            ->where('beasiswa_id', $beasiswa->id)
+            ->whereNotNull('total_skor_saw')
+            ->orderByDesc('total_skor_saw')
+            ->orderBy('id')
+            ->get();
+
+        $statusLabels = [
+            'draft' => 'Draft',
+            'submitted' => 'Submitted',
+            'verifikasi_berkas' => 'Verifikasi Berkas',
+            'seleksi_saw' => 'Seleksi SAW',
+            'diterima' => 'Diterima',
+            'ditolak' => 'Ditolak',
+        ];
+
+        $slug = Str::slug($beasiswa->nama_program);
+        $filename = 'rekap-saw-' . ($slug !== '' ? $slug : 'beasiswa-' . $beasiswa->id) . '-' . now()->format('Ymd') . '.csv';
+
+        return response()->streamDownload(function () use ($ranking, $beasiswa, $statusLabels) {
+            $handle = fopen('php://output', 'w');
+
+            // UTF-8 BOM agar rapi saat dibuka di Microsoft Excel Indonesia
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'Peringkat',
+                'Nomor Pendaftaran',
+                'NIM',
+                'Nama Lengkap',
+                'Fakultas',
+                'Prodi',
+                'IPK',
+                'Penghasilan Ortu',
+                'Jumlah Tanggungan',
+                'Skor Prestasi',
+                'Skor SAW (Vi)',
+                'Status Tahap',
+                'Rekomendasi',
+            ]);
+
+            foreach ($ranking as $idx => $item) {
+                $rank = $idx + 1;
+                $profil = $item->profil;
+
+                if ($item->status_tahap === 'diterima') {
+                    $rekomendasi = 'Diterima';
+                } elseif ($item->status_tahap === 'ditolak') {
+                    $rekomendasi = 'Ditolak';
+                } else {
+                    $rekomendasi = ($rank <= (int) $beasiswa->kuota) ? 'Masuk Kuota' : 'Cadangan';
+                }
+
+                fputcsv($handle, [
+                    $rank,
+                    $this->sanitizeCsvCell((string) $item->nomor_pendaftaran),
+                    $this->sanitizeCsvCell((string) ($profil->nim ?? '-')),
+                    $this->sanitizeCsvCell((string) ($profil->nama_lengkap ?? '-')),
+                    $this->sanitizeCsvCell((string) ($profil->fakultas ?? '-')),
+                    $this->sanitizeCsvCell((string) ($profil->prodi ?? '-')),
+                    $profil ? number_format((float) $profil->ipk, 2, '.', '') : '0.00',
+                    $profil ? (int) round((float) $profil->penghasilan_ortu) : 0,
+                    $profil ? (int) $profil->jumlah_tanggungan : 0,
+                    $profil ? (int) round((float) $profil->skor_prestasi) : 0,
+                    number_format((float) $item->total_skor_saw, 4, '.', ''),
+                    $statusLabels[$item->status_tahap] ?? $item->status_tahap,
+                    $rekomendasi,
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    private function sanitizeCsvCell(string $value): string
+    {
+        if ($value !== '' && $value !== '-' && in_array($value[0], ['=', '+', '-', '@'], true)) {
+            return "'" . $value;
+        }
+
+        return $value;
     }
 }

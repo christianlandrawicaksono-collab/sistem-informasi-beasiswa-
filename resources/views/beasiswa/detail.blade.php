@@ -15,17 +15,17 @@
         @endphp
         <div class="flex flex-wrap items-center gap-2 mb-3">
             @if($isOpenProgram)
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E5F3EE] text-[#237C65] text-xs font-semibold">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E5F3EE] text-[#237C65] text-xs font-semibold whitespace-nowrap">
                     <span class="size-1.5 rounded-full bg-[#237C65]"></span>
                     Lagi Buka
                 </span>
             @else
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFEAE3] text-[#B83209] text-xs font-semibold">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFEAE3] text-[#B83209] text-xs font-semibold whitespace-nowrap">
                     <span class="size-1.5 rounded-full bg-[#B83209]"></span>
                     Sudah Tutup
                 </span>
             @endif
-            <span class="px-3 py-1 rounded-full bg-[#F1EBE9] text-[#0F151D] text-xs font-semibold">
+            <span class="px-3 py-1 rounded-full bg-[#F1EBE9] text-[#0F151D] text-xs font-semibold whitespace-nowrap">
                 {{ $beasiswa->kategori }}
             </span>
         </div>
@@ -100,42 +100,45 @@
 
                         @if($sudahDaftar)
                             <div class="space-y-2.5">
-                                <div class="p-3.5 rounded-2xl bg-[#E5F3EE] text-xs text-[#237C65] font-semibold text-center">
-                                    Anda sudah terdaftar ({{ $sudahDaftar->nomor_pendaftaran }})
+                                <div class="p-3.5 rounded-xl bg-[#E5F3EE] border border-[#237C65]/15 text-xs text-[#237C65] font-semibold text-center">
+                                    Kamu sudah terdaftar (<span class="font-mono">{{ $sudahDaftar->nomor_pendaftaran }}</span>)
                                 </div>
-                                <a href="{{ route('mahasiswa.berkas', $sudahDaftar->id) }}" class="block text-center w-full py-3 rounded-full bg-[#0F151D] hover:bg-[#FF7448] text-white font-bold text-xs transition">
-                                    Lihat Status &amp; Berkas
+                                <a href="{{ route('mahasiswa.berkas', $sudahDaftar->id) }}" class="ws-btn block text-center w-full py-2.5 bg-[#0F151D] hover:bg-[#FF7448] text-white font-bold text-xs">
+                                    Lihat <em>Status</em> &amp; Berkas
                                 </a>
                             </div>
                         @elseif(!$isOpenProgram)
-                            <div class="p-3.5 rounded-2xl bg-[#F1EBE9] text-xs text-[#5B6573] text-center font-semibold">
-                                Masa pendaftaran program ini telah berakhir.
+                            <div class="p-3.5 rounded-xl bg-[#FAF7F5] border border-[#0F151D]/8 text-xs text-[#5B6573] text-center font-semibold">
+                                Pendaftaran program ini sudah ditutup.
                             </div>
                         @elseif(!$ipkCukup)
                             <div class="space-y-2.5">
-                                <div class="p-3.5 rounded-2xl bg-[#FFEAE3] text-xs text-[#B83209] leading-relaxed">
-                                    <strong>Belum Memenuhi Syarat IPK:</strong> IPK Anda ({{ number_format((float) ($mhsProfil->ipk ?? 0), 2) }}) masih di bawah minimal <strong>{{ number_format((float) $beasiswa->ipk_minimal, 2) }}</strong>.
+                                <div class="p-3.5 rounded-xl bg-[#FFEAE3] border border-[#FF7448]/20 text-xs text-[#B83209] leading-relaxed">
+                                    <strong>IPK belum cukup:</strong> IPK kamu (<span class="font-mono font-bold">{{ number_format((float) ($mhsProfil->ipk ?? 0), 2) }}</span>) masih di bawah batas minimal <strong class="font-mono">{{ number_format((float) $beasiswa->ipk_minimal, 2) }}</strong>.
                                 </div>
-                                <a href="{{ route('mahasiswa.profil') }}" class="block text-center w-full py-2.5 rounded-full bg-[#F1EBE9] hover:bg-[#E4EDFF] text-[#0F151D] font-bold text-xs transition">
-                                    Perbarui Data IPK di Profil
+                                <a href="{{ route('mahasiswa.profil') }}" class="ws-btn block text-center w-full py-2.5 bg-[#FAF7F5] border border-[#0F151D]/12 hover:bg-[#E4EDFF] text-[#0F151D] font-bold text-xs">
+                                    <em>Update</em> Data IPK di Profil
                                 </a>
                             </div>
                         @else
                             <form action="{{ route('mahasiswa.ajukan', $beasiswa->id) }}" method="POST">
                                 @csrf
-                                <button type="submit" data-motion="pill-press" class="w-full py-3.5 rounded-full nomu-cta-btn font-bold text-sm cursor-pointer">
+                                <button type="submit" class="ws-btn-primary w-full py-3 font-bold text-sm cursor-pointer">
                                     Ajukan Beasiswa Ini
                                 </button>
                             </form>
                         @endif
                     @else
-                        <div class="p-3.5 rounded-2xl bg-[#F1EBE9] text-xs text-[#5B6573] text-center">
-                            Login sebagai <strong class="text-[#0F151D]">{{ strtoupper(auth()->user()->role) }}</strong>. Pendaftaran khusus akun Mahasiswa.
+                        @php
+                            $roleLabel = auth()->user()->role;
+                        @endphp
+                        <div class="p-3.5 rounded-xl bg-[#FAF7F5] border border-[#0F151D]/8 text-xs text-[#5B6573] text-center leading-relaxed">
+                            Kamu lagi <em>login</em> pakai <em>role</em> <strong class="text-[#0F151D]">@if($roleLabel === 'reviewer')<em>Reviewer</em>@else{{ ucfirst($roleLabel) }}@endif</strong>. Pendaftaran cuma buat akun Mahasiswa ya.
                         </div>
                     @endif
                 @else
-                    <a href="{{ route('login') }}" data-motion="pill-press" class="block text-center w-full py-3.5 rounded-full nomu-cta-btn font-bold text-sm">
-                        Masuk untuk Mendaftar
+                    <a href="{{ route('login') }}" class="ws-btn-primary block text-center w-full py-3 font-bold text-sm">
+                        Masuk buat Daftar
                     </a>
                 @endauth
             </div>

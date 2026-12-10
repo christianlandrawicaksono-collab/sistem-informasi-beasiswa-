@@ -1,10 +1,147 @@
 import './bootstrap';
-import { animate, inView, scroll, stagger, hover, press } from 'framer-motion/dom';
+import { animate, inView, scroll, stagger, press } from 'framer-motion/dom';
 
-const NOMU_EASE = [0.16, 1, 0.3, 1];
+const SCOLA_EASE = [0.22, 1, 0.36, 1];
+const WIPE_EASE = [0.76, 0, 0.24, 1];
+const TRANSITION_STORAGE_KEY = 'scola_page_transition';
+
+function setupCurtainTransitions(prefersReducedMotion) {
+    const obsidianCurtain = document.getElementById('scola-curtain-obsidian');
+    const sunburstCurtain = document.getElementById('scola-curtain-sunburst');
+    const curtainLabel = document.getElementById('scola-curtain-label');
+
+    if (!obsidianCurtain || !sunburstCurtain) {
+        document.documentElement.classList.remove('scola-curtain-entering');
+        return;
+    }
+
+    const resetCurtains = () => {
+        document.documentElement.classList.remove('scola-curtain-entering');
+        obsidianCurtain.style.transition = 'none';
+        sunburstCurtain.style.transition = 'none';
+        obsidianCurtain.style.transform = 'translate3d(0, 105%, 0)';
+        sunburstCurtain.style.transform = 'translate3d(0, 105%, 0)';
+    };
+
+    if (prefersReducedMotion) {
+        sessionStorage.removeItem(TRANSITION_STORAGE_KEY);
+        resetCurtains();
+        return;
+    }
+
+    // 1. Reveal Curtain Upward on Arrival (if navigated via Curtain Wipe)
+    const pendingLabel = sessionStorage.getItem(TRANSITION_STORAGE_KEY);
+    if (pendingLabel !== null || document.documentElement.classList.contains('scola-curtain-entering')) {
+        sessionStorage.removeItem(TRANSITION_STORAGE_KEY);
+        if (curtainLabel && pendingLabel) {
+            curtainLabel.textContent = pendingLabel;
+        }
+
+        requestAnimationFrame(() => {
+            animate(
+                obsidianCurtain,
+                { transform: ['translate3d(0, 0%, 0)', 'translate3d(0, -105%, 0)'] },
+                { duration: 0.36, ease: SCOLA_EASE }
+            );
+            animate(
+                sunburstCurtain,
+                { transform: ['translate3d(0, 0%, 0)', 'translate3d(0, -105%, 0)'] },
+                { duration: 0.4, delay: 0.05, ease: SCOLA_EASE }
+            ).finished.then(resetCurtains);
+        });
+
+        // Safety fallback so curtain never blocks page interaction
+        setTimeout(resetCurtains, 900);
+    }
+
+    // 2. Ensure bfcache Back/Forward restores clean unblocked state
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            sessionStorage.removeItem(TRANSITION_STORAGE_KEY);
+            resetCurtains();
+        }
+    });
+
+    // 3. Intercept Internal Page Navigation Links for Smooth Curtain Wipe Exit
+    let navigating = false;
+    document.addEventListener('click', (event) => {
+        if (navigating || event.defaultPrevented) return;
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+        if (link.hasAttribute('download') || link.hasAttribute('data-no-transition')) return;
+
+        const targetAttr = (link.getAttribute('target') || '').toLowerCase();
+        if (targetAttr && targetAttr !== '_self') return;
+
+        const rawHref = link.getAttribute('href') || '';
+        if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:') || rawHref.startsWith('javascript:')) {
+            return;
+        }
+
+        let destUrl;
+        try {
+            destUrl = new URL(link.href, window.location.href);
+        } catch {
+            return;
+        }
+
+        if (destUrl.origin !== window.location.origin) return;
+
+        // Skip file downloads / inline file viewer endpoints
+        if (destUrl.pathname.endsWith('/export-csv') || destUrl.pathname.includes('/berkas/') && destUrl.pathname.endsWith('/lihat')) {
+            return;
+        }
+
+        // Skip same-page hash navigation
+        if (destUrl.pathname === window.location.pathname && destUrl.search === window.location.search) {
+            return;
+        }
+
+        event.preventDefault();
+        navigating = true;
+
+        const labelText = (link.getAttribute('data-transition-label') || link.textContent || 'SCOLA')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 32)
+            .toUpperCase();
+
+        if (curtainLabel) {
+            curtainLabel.textContent = labelText || 'MEMBUKA HALAMAN';
+        }
+        sessionStorage.setItem(TRANSITION_STORAGE_KEY, labelText || 'MEMBUKA HALAMAN');
+
+        obsidianCurtain.style.transition = 'none';
+        sunburstCurtain.style.transition = 'none';
+        obsidianCurtain.style.transform = 'translate3d(0, 105%, 0)';
+        sunburstCurtain.style.transform = 'translate3d(0, 105%, 0)';
+
+        animate(
+            sunburstCurtain,
+            { transform: ['translate3d(0, 105%, 0)', 'translate3d(0, 0%, 0)'] },
+            { duration: 0.24, ease: WIPE_EASE }
+        );
+        animate(
+            obsidianCurtain,
+            { transform: ['translate3d(0, 105%, 0)', 'translate3d(0, 0%, 0)'] },
+            { duration: 0.28, delay: 0.045, ease: WIPE_EASE }
+        ).finished.then(() => {
+            window.location.href = destUrl.href;
+        });
+
+        // Safety navigation trigger in case animation promise does not resolve
+        setTimeout(() => {
+            window.location.href = destUrl.href;
+        }, 420);
+    });
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    setupCurtainTransitions(prefersReducedMotion);
 
     // 1. Mobile Navigation Drawer Toggle
     const menuToggle = document.getElementById('mobile-menu-toggle');
@@ -15,7 +152,7 @@ document.addEventListener('DOMContentLoaded', () => {
             mobileMenu.classList.toggle('hidden');
             menuToggle.setAttribute('aria-expanded', String(isHidden));
             if (isHidden && !prefersReducedMotion) {
-                animate(mobileMenu, { opacity: [0, 1], y: [-8, 0] }, { duration: 0.25, ease: NOMU_EASE });
+                animate(mobileMenu, { opacity: [0, 1], y: [-8, 0] }, { duration: 0.24, ease: SCOLA_EASE });
             }
         });
     }
@@ -36,7 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (match) {
                         panel.classList.remove('hidden');
                         if (!prefersReducedMotion) {
-                            animate(panel, { opacity: [0, 1], y: [8, 0] }, { duration: 0.3, ease: NOMU_EASE });
+                            animate(panel, { opacity: [0, 1], y: [8, 0] }, { duration: 0.28, ease: SCOLA_EASE });
                         }
                     } else {
                         panel.classList.add('hidden');
@@ -61,8 +198,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (heroItems.length > 0) {
         animate(
             heroItems,
-            { opacity: [0, 1], y: [20, 0] },
-            { duration: 0.65, delay: stagger(0.07), ease: NOMU_EASE }
+            { opacity: [0, 1], y: [18, 0] },
+            { duration: 0.55, delay: stagger(0.065), ease: SCOLA_EASE }
         );
     }
 
@@ -74,11 +211,11 @@ document.addEventListener('DOMContentLoaded', () => {
             () => {
                 animate(
                     el,
-                    { opacity: [0, 1], y: [18, 0] },
-                    { duration: 0.55, ease: NOMU_EASE }
+                    { opacity: [0, 1], y: [16, 0] },
+                    { duration: 0.5, ease: SCOLA_EASE }
                 );
             },
-            { amount: 0.1 }
+            { amount: 0.08 }
         );
     });
 
@@ -96,8 +233,8 @@ document.addEventListener('DOMContentLoaded', () => {
             () => {
                 animate(
                     cards,
-                    { opacity: [0, 1], y: [20, 0], scale: [0.98, 1] },
-                    { duration: 0.5, delay: stagger(0.06), ease: NOMU_EASE }
+                    { opacity: [0, 1], y: [18, 0], scale: [0.985, 1] },
+                    { duration: 0.48, delay: stagger(0.06), ease: SCOLA_EASE }
                 );
             },
             { amount: 0.08 }
@@ -115,7 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 animate(
                     rows,
                     { opacity: [0, 1], x: [-8, 0] },
-                    { duration: 0.38, delay: stagger(0.04), ease: NOMU_EASE }
+                    { duration: 0.36, delay: stagger(0.035), ease: SCOLA_EASE }
                 );
             },
             { amount: 0.05 }
@@ -127,18 +264,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const targetWidth = bar.getAttribute('data-width') || '0%';
         bar.style.width = '0%';
         inView(bar, () => {
-            animate(bar, { width: [0, targetWidth] }, { duration: 0.75, ease: NOMU_EASE });
+            animate(bar, { width: [0, targetWidth] }, { duration: 0.72, ease: SCOLA_EASE });
         });
     });
 
-    // 9. Tactile Hover & Press Physics via Framer Motion Gestures
-    hover('[data-motion="card-hover"]', (element) => {
-        animate(element, { y: -4 }, { duration: 0.22, ease: NOMU_EASE });
-        return () => animate(element, { y: 0 }, { duration: 0.22, ease: NOMU_EASE });
-    });
-
+    // 9. Tactile Press Feedback
     press('[data-motion="pill-press"]', (element) => {
-        animate(element, { scale: 0.97 }, { duration: 0.12, ease: NOMU_EASE });
-        return () => animate(element, { scale: 1 }, { duration: 0.18, ease: NOMU_EASE });
+        animate(element, { scale: 0.97 }, { duration: 0.12, ease: SCOLA_EASE });
+        return () => animate(element, { scale: 1 }, { duration: 0.18, ease: SCOLA_EASE });
     });
 });

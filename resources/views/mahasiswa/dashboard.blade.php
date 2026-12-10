@@ -130,13 +130,13 @@
         }
     @endphp
 
-    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
         @foreach($order as $idx => $sKey)
             @php
                 $isCompleted = $idx < $currentIdx;
                 $isCurrent = $idx === $currentIdx;
             @endphp
-            <div class="p-3.5 rounded-xl border-[1.5px] {{ $isCurrent ? 'bg-[#3C1950] border-[#3C1950] text-[#FCFBF7] shadow-[3px_3px_0_#FFEB55]' : ($isCompleted ? 'bg-[#E5F3EE]/60 border-[#1B7A5E]/30' : 'bg-[#FCFBF7] border-[#3C1950]/10') }}">
+            <div data-active="{{ $isCurrent ? 'true' : 'false' }}" class="sc-origami-step p-3.5 {{ $isCompleted ? '!border-[#1B7A5E]/40 !bg-[#E5F3EE]/60' : '' }}">
                 <div class="flex items-center justify-between mb-1.5">
                     <span class="font-mono text-[11px] font-extrabold {{ $isCurrent ? 'text-[#FFEB55]' : ($isCompleted ? 'text-[#1B7A5E]' : 'text-[#5B5366]') }}">
                         {{ $steps[$sKey]['num'] }}
@@ -150,7 +150,7 @@
                     @endif
                 </div>
                 <h3 class="text-xs font-bold {{ $isCurrent ? 'text-[#FCFBF7]' : 'text-[#16121C]' }}">{{ $steps[$sKey]['title'] }}</h3>
-                <p class="text-[11px] mt-0.5 {{ $isCurrent ? 'text-[#FCFBF7]/75' : 'text-[#5B5366]' }}">{{ $steps[$sKey]['desc'] }}</p>
+                <p class="text-[11px] mt-0.5 {{ $isCurrent ? 'text-[#FCFBF7]/80' : 'text-[#5B5366]' }}">{{ $steps[$sKey]['desc'] }}</p>
             </div>
         @endforeach
     </div>
@@ -183,7 +183,7 @@
     </div>
 
     @if($pengajuanAktif->catatan_admin)
-        <div class="mb-4 p-3.5 rounded-xl bg-[#FFFBE0] border border-[#3C1950]/20 text-xs">
+        <div class="sc-origami-callout mb-5 p-4 text-xs">
             <strong class="text-[#3C1950]">Catatan panitia:</strong>
             <span class="text-[#16121C]">{{ $pengajuanAktif->catatan_admin }}</span>
         </div>

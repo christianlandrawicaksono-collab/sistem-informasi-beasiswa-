@@ -47,8 +47,8 @@
             </div>
 
             <div data-motion="reveal" class="ws-panel p-6">
-                <h2 class="font-display text-base font-bold text-[#3C1950] mb-2.5">Syarat &amp; Berkas yang Perlu Disiapkan</h2>
-                <div class="text-sm text-[#5B5366] whitespace-pre-line leading-relaxed bg-[#FCFBF7] p-4 rounded-xl border border-[#3C1950]/12">{{ $beasiswa->persyaratan }}</div>
+                <h2 class="font-display text-base font-bold text-[#3C1950] mb-3">Syarat &amp; Berkas yang Perlu Disiapkan</h2>
+                <div class="sc-origami-callout text-sm text-[#16121C] whitespace-pre-line leading-relaxed p-4 sm:p-5">{{ $beasiswa->persyaratan }}</div>
             </div>
 
             @if($beasiswa->kriteria->isNotEmpty())

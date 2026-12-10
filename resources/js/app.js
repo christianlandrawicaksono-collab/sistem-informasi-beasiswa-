@@ -229,6 +229,24 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // 2b. Interactive Selectable Origami Textboxes (Select / Deselect Toggle)
+    document.querySelectorAll('[data-selectable-group]').forEach((group) => {
+        const boxes = group.querySelectorAll('[data-selectable-box]');
+        boxes.forEach((box) => {
+            box.addEventListener('click', () => {
+                const isAlreadySelected = box.getAttribute('data-selected') === 'true';
+                boxes.forEach((item) => {
+                    const nextState = !isAlreadySelected && item === box;
+                    item.setAttribute('data-selected', nextState ? 'true' : 'false');
+                    item.setAttribute('aria-pressed', nextState ? 'true' : 'false');
+                });
+                if (!isAlreadySelected && !prefersReducedMotion) {
+                    animate(box, { scale: [0.985, 1] }, { duration: 0.22, ease: SCOLA_EASE });
+                }
+            });
+        });
+    });
+
     if (prefersReducedMotion) {
         return;
     }

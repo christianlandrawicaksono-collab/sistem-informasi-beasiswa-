@@ -82,8 +82,18 @@
 
     <!-- Daftar Dokumen -->
     <div data-motion="reveal" class="ws-panel overflow-hidden mb-5">
-        <div class="p-5 sm:p-6 border-b border-[#0F151D]/8">
+        <div class="p-5 sm:p-6 border-b border-[#0F151D]/8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 class="text-base font-extrabold text-[#0F151D]">Dokumen yang Di-<em>upload</em></h2>
+            @if($pengajuan->berkas->isNotEmpty() && $pengajuan->berkas->contains(fn ($b) => $b->status_verifikasi !== 'valid'))
+                <form action="{{ route('admin.pengajuan.berkas-valid-semua', $pengajuan->id) }}" method="POST"
+                    onsubmit="return confirm('Tandai semua dokumen yang di-upload pelamar ini sebagai valid sekaligus?');">
+                    @csrf
+                    @method('PATCH')
+                    <button type="submit" class="px-3.5 py-2 ws-btn bg-[#E5F3EE] hover:bg-[#237C65] text-[#237C65] hover:text-white border border-[#237C65]/20 text-xs font-bold cursor-pointer">
+                        Tandai Semua Valid
+                    </button>
+                </form>
+            @endif
         </div>
 
         <div class="divide-y divide-[#0F151D]/6">

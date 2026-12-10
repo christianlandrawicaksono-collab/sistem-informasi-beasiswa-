@@ -153,6 +153,10 @@ class MahasiswaController extends Controller
     {
         $this->authorizeAccess($pengajuan);
 
+        if (in_array($pengajuan->status_tahap, ['diterima', 'ditolak'], true)) {
+            return back()->with('error', 'Pengajuan sudah berstatus final sehingga berkas tidak dapat diubah lagi.');
+        }
+
         $request->validate([
             'nama_dokumen' => ['required', 'string'],
             'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:3072'], // Max 3MB
@@ -223,6 +227,15 @@ class MahasiswaController extends Controller
     public function submitFinal(PengajuanBeasiswa $pengajuan): RedirectResponse
     {
         $this->authorizeAccess($pengajuan);
+
+        if ($pengajuan->status_tahap !== 'draft') {
+            return back()->with('error', 'Pengajuan ini sudah dikirim atau sedang dalam proses seleksi.');
+        }
+
+        $jumlahWajib = $pengajuan->berkas()->where('wajib', true)->count();
+        if ($jumlahWajib < 4) {
+            return back()->with('error', 'Lengkapi 4 berkas wajib (KHS, KK, Slip Gaji/SKTM, dan KTM/KTP) terlebih dahulu sebelum mengirim pengajuan.');
+        }
 
         $pengajuan->update([
             'status_tahap' => 'submitted',

@@ -42,7 +42,15 @@
                             <span class="text-xs text-[#5B6573]">{{ $b->penyelenggara }}</span>
                         </td>
                         <td class="px-5 py-3.5 text-xs text-[#0F151D]">{{ $b->kategori }}</td>
-                        <td class="px-5 py-3.5 text-center font-mono font-bold tabular-nums">{{ $b->kuota }}</td>
+                        <td class="px-5 py-3.5 text-center font-mono font-bold tabular-nums">
+                            @php $kuotaPenuh = ($b->diterima_count ?? 0) >= $b->kuota; @endphp
+                            <span class="{{ $kuotaPenuh ? 'text-[#237C65]' : 'text-[#0F151D]' }}">
+                                {{ $b->diterima_count ?? 0 }}/{{ $b->kuota }}
+                            </span>
+                            @if($kuotaPenuh)
+                                <span class="block text-[10px] font-sans font-bold text-[#237C65]">Penuh</span>
+                            @endif
+                        </td>
                         <td class="px-5 py-3.5 text-center font-mono font-bold text-[#FF7448] tabular-nums">{{ number_format($b->ipk_minimal, 2) }}</td>
                         <td class="px-5 py-3.5 text-center font-mono text-xs font-bold text-[#243C61] tabular-nums">
                             {{ $b->pengajuan_count }} orang
@@ -56,13 +64,23 @@
                         </td>
                         <td class="px-5 py-3.5 text-right">
                             <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
-                                <form action="{{ route('admin.beasiswa.approve-kuota', $b->id) }}" method="POST"
-                                    onsubmit="return confirm('Tetapkan pelamar teratas sesuai kuota ({{ $b->kuota }} kursi) untuk {{ addslashes($b->nama_program) }}? Hanya kandidat memenuhi syarat IPK dengan skor SAW yang akan diproses.');">
-                                    @csrf
-                                    <button type="submit" class="px-3 py-1.5 ws-btn bg-[#E5F3EE] hover:bg-[#237C65] text-[#237C65] hover:text-white border border-[#237C65]/20 text-xs font-bold cursor-pointer">
-                                        Tetapkan <em>Top</em> Kuota
-                                    </button>
-                                </form>
+                                @if($kuotaPenuh)
+                                    <form action="{{ route('admin.beasiswa.tolak-sisa', $b->id) }}" method="POST"
+                                        onsubmit="return confirm('Kuota {{ addslashes($b->nama_program) }} sudah penuh. Tetapkan semua sisa kandidat di tahap verifikasi/SAW menjadi tidak lolos?');">
+                                        @csrf
+                                        <button type="submit" class="px-3 py-1.5 ws-btn bg-[#FFEAE3] hover:bg-[#F13F07] text-[#B83209] hover:text-white border border-[#F13F07]/20 text-xs font-bold cursor-pointer">
+                                            Tolak Sisa
+                                        </button>
+                                    </form>
+                                @else
+                                    <form action="{{ route('admin.beasiswa.approve-kuota', $b->id) }}" method="POST"
+                                        onsubmit="return confirm('Tetapkan pelamar teratas sesuai kuota ({{ $b->kuota }} kursi) untuk {{ addslashes($b->nama_program) }}? Hanya kandidat memenuhi syarat IPK dengan skor SAW yang akan diproses.');">
+                                        @csrf
+                                        <button type="submit" class="px-3 py-1.5 ws-btn bg-[#E5F3EE] hover:bg-[#237C65] text-[#237C65] hover:text-white border border-[#237C65]/20 text-xs font-bold cursor-pointer">
+                                            Tetapkan <em>Top</em> Kuota
+                                        </button>
+                                    </form>
+                                @endif
 
                                 <a href="{{ route('admin.beasiswa.edit', $b->id) }}" class="inline-block px-3 py-1.5 ws-btn bg-[#0F151D] hover:bg-[#FF7448] text-white text-xs font-bold">
                                     Edit &amp; Bobot
@@ -83,5 +101,11 @@
             </tbody>
         </table>
     </div>
+
+    @if($beasiswas->hasPages())
+        <div class="p-4 border-t border-[#0F151D]/8">
+            {{ $beasiswas->links() }}
+        </div>
+    @endif
 </div>
 @endsection

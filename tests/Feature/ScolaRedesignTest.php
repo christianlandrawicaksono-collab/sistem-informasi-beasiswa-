@@ -651,4 +651,152 @@ class ScolaRedesignTest extends TestCase
 
         $this->assertEquals('seleksi_saw', $pThird->fresh()->status_tahap);
     }
+
+    public function test_berkas_verification_guards_and_bulk_validate_all_work(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $mahasiswa = User::where('role', 'mahasiswa')->firstOrFail();
+        $pengajuan = PengajuanBeasiswa::where('profil_id', $mahasiswa->profilMahasiswa->id)->firstOrFail();
+        $pengajuan->update(['status_tahap' => 'draft']);
+
+        // 1 dokumen wajib belum cukup untuk submit final atau naik ke verifikasi_berkas
+        $khs = \App\Models\BerkasSyarat::create([
+            'pengajuan_id' => $pengajuan->id,
+            'nama_dokumen' => 'Transkrip Nilai (KHS)',
+            'file_path' => 'berkas_beasiswa/test/khs.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 100,
+            'wajib' => true,
+            'status_verifikasi' => 'pending',
+        ]);
+
+        $this->actingAs($mahasiswa)
+            ->post("/mahasiswa/pengajuan/{$pengajuan->id}/submit")
+            ->assertRedirect()
+            ->assertSessionHas('error');
+        $this->assertEquals('draft', $pengajuan->fresh()->status_tahap);
+
+        // Admin memvalidasi 1 berkas wajib: status tetap draft karena baru 1/4 berkas wajib
+        $this->actingAs($admin)
+            ->patch("/admin/berkas/{$khs->id}/status", ['status_verifikasi' => 'valid'])
+            ->assertRedirect();
+        $this->assertEquals('draft', $pengajuan->fresh()->status_tahap);
+
+        // Lengkapi 3 berkas wajib lainnya sehingga total 4 berkas wajib
+        foreach (['Kartu Keluarga (KK)', 'Slip Gaji Orang Tua / SKTM', 'KTM / KTP'] as $idx => $docName) {
+            \App\Models\BerkasSyarat::create([
+                'pengajuan_id' => $pengajuan->id,
+                'nama_dokumen' => $docName,
+                'file_path' => "berkas_beasiswa/test/doc_{$idx}.pdf",
+                'file_type' => 'pdf',
+                'file_size' => 100,
+                'wajib' => true,
+                'status_verifikasi' => 'pending',
+            ]);
+        }
+
+        // Sekarang mahasiswa bisa submit final -> submitted
+        $this->actingAs($mahasiswa)
+            ->post("/mahasiswa/pengajuan/{$pengajuan->id}/submit")
+            ->assertRedirect('/mahasiswa/dashboard');
+        $this->assertEquals('submitted', $pengajuan->fresh()->status_tahap);
+
+        // Admin klik "Tandai Semua Valid" -> semua berkas valid & status naik ke verifikasi_berkas
+        $this->actingAs($admin)
+            ->patch("/admin/pengajuan/{$pengajuan->id}/berkas-valid-semua")
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertEquals('verifikasi_berkas', $pengajuan->fresh()->status_tahap);
+        $this->assertEquals(0, $pengajuan->berkas()->where('status_verifikasi', '!=', 'valid')->count());
+
+        // Jika status sudah diterima, update berkas tidak boleh menurunkan status & mahasiswa tidak bisa upload/submit lagi
+        $pengajuan->update(['status_tahap' => 'diterima']);
+        $this->actingAs($admin)
+            ->patch("/admin/berkas/{$khs->id}/status", ['status_verifikasi' => 'valid'])
+            ->assertRedirect();
+        $this->assertEquals('diterima', $pengajuan->fresh()->status_tahap);
+
+        $this->actingAs($mahasiswa)
+            ->post("/mahasiswa/pengajuan/{$pengajuan->id}/submit")
+            ->assertRedirect()
+            ->assertSessionHas('error');
+        $this->assertEquals('diterima', $pengajuan->fresh()->status_tahap);
+
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('baru.pdf', '%PDF-1.4 test');
+        $this->actingAs($mahasiswa)
+            ->post("/mahasiswa/pengajuan/{$pengajuan->id}/berkas", [
+                'nama_dokumen' => 'Transkrip Nilai (KHS)',
+                'file' => $file,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+    }
+
+    public function test_admin_quota_guard_tolak_sisa_category_weights_and_setup_database_protection(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+
+        // /setup-database harus diblokir (403) untuk guest di luar environment local
+        $this->get('/setup-database')->assertStatus(403);
+
+        // Membuat program Bantuan Ekonomi via admin harus menghasilkan bobot default C2 = 45%
+        $this->actingAs($admin)
+            ->post('/admin/beasiswa', [
+                'nama_program' => 'Beasiswa Ekonomi Uji 2026',
+                'kategori' => 'Bantuan Ekonomi',
+                'penyelenggara' => 'UNIKA Soegijapranata',
+                'kuota' => 1,
+                'tgl_buka' => now()->toDateString(),
+                'tgl_tutup' => now()->addDays(20)->toDateString(),
+                'ipk_minimal' => 3.00,
+            ])
+            ->assertRedirect('/admin/beasiswa');
+
+        $beasiswa = Beasiswa::where('nama_program', 'Beasiswa Ekonomi Uji 2026')->with('kriteria')->firstOrFail();
+        $this->assertEquals(45.0, (float) $beasiswa->kriteria->firstWhere('kode_kriteria', 'C2')->bobot);
+
+        $profils = ProfilMahasiswa::orderBy('id')->take(3)->get();
+        $p1 = PengajuanBeasiswa::create([
+            'profil_id' => $profils[0]->id,
+            'beasiswa_id' => $beasiswa->id,
+            'nomor_pendaftaran' => 'SCL-EKO-001',
+            'status_tahap' => 'diterima',
+            'tgl_pengajuan' => now(),
+        ]);
+        $p2 = PengajuanBeasiswa::create([
+            'profil_id' => $profils[1]->id,
+            'beasiswa_id' => $beasiswa->id,
+            'nomor_pendaftaran' => 'SCL-EKO-002',
+            'status_tahap' => 'seleksi_saw',
+            'tgl_pengajuan' => now(),
+        ]);
+        $p3 = PengajuanBeasiswa::create([
+            'profil_id' => $profils[2]->id,
+            'beasiswa_id' => $beasiswa->id,
+            'nomor_pendaftaran' => 'SCL-EKO-003',
+            'status_tahap' => 'verifikasi_berkas',
+            'tgl_pengajuan' => now(),
+        ]);
+
+        // Manual approve p2 harus ditolak karena kuota 1/1 sudah penuh
+        $this->actingAs($admin)
+            ->patch("/admin/pengajuan/{$p2->id}/status", ['status_tahap' => 'diterima'])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+        $this->assertEquals('seleksi_saw', $p2->fresh()->status_tahap);
+
+        // Tolak sisa kandidat: p2 & p3 menjadi ditolak, p1 tetap diterima
+        $this->actingAs($admin)
+            ->post("/admin/beasiswa/{$beasiswa->id}/tolak-sisa")
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertEquals('diterima', $p1->fresh()->status_tahap);
+        $this->assertEquals('ditolak', $p2->fresh()->status_tahap);
+        $this->assertNotEmpty($p2->fresh()->catatan_admin);
+        $this->assertEquals('ditolak', $p3->fresh()->status_tahap);
+    }
 }

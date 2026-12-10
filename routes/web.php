@@ -50,8 +50,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('/beasiswa/{beasiswa}', [AdminController::class, 'beasiswaUpdate'])->name('beasiswa.update');
     Route::delete('/beasiswa/{beasiswa}', [AdminController::class, 'beasiswaDestroy'])->name('beasiswa.destroy');
     Route::post('/beasiswa/{beasiswa}/approve-kuota', [AdminController::class, 'approveKuota'])->name('beasiswa.approve-kuota');
+    Route::post('/beasiswa/{beasiswa}/tolak-sisa', [AdminController::class, 'tolakSisaKandidat'])->name('beasiswa.tolak-sisa');
     Route::get('/verifikasi/{pengajuan}', [AdminController::class, 'verifikasiBerkas'])->name('verifikasi');
     Route::patch('/berkas/{berkas}/status', [AdminController::class, 'updateStatusBerkas'])->name('berkas.status');
+    Route::patch('/pengajuan/{pengajuan}/berkas-valid-semua', [AdminController::class, 'validasiSemuaBerkas'])->name('pengajuan.berkas-valid-semua');
     Route::patch('/pengajuan/{pengajuan}/data-saw', [AdminController::class, 'updateDataSaw'])->name('pengajuan.data-saw');
     Route::patch('/pengajuan/{pengajuan}/status', [AdminController::class, 'tetapkanStatus'])->name('pengajuan.status');
 });
@@ -64,8 +66,16 @@ Route::middleware(['auth', 'role:reviewer,admin'])->prefix('reviewer')->name('re
     Route::patch('/pengajuan/{pengajuan}/skor-prestasi', [ReviewerController::class, 'updateSkorPrestasi'])->name('skor.prestasi');
 });
 
-// Helper Setup Database Otomatis via Browser
-Route::get('/setup-database', function () {
+// Helper Setup Database (dibatasi untuk local, admin terautentikasi, atau token khusus)
+Route::get('/setup-database', function (\Illuminate\Http\Request $request) {
+    $setupToken = (string) env('SETUP_DATABASE_TOKEN', '');
+    $hasValidToken = $setupToken !== '' && hash_equals($setupToken, (string) $request->query('token', ''));
+    $isAdminUser = \Illuminate\Support\Facades\Auth::check() && \Illuminate\Support\Facades\Auth::user()->isAdmin();
+
+    if (!app()->isLocal() && !$isAdminUser && !$hasValidToken) {
+        abort(403, 'Akses setup database dibatasi hanya untuk administrator.');
+    }
+
     try {
         \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
         $mig = \Illuminate\Support\Facades\Artisan::output();

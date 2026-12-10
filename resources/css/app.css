@@ -465,32 +465,150 @@ div:has(> .ws-input:focus) > label::before {
     font-variant-numeric: tabular-nums;
 }
 
-/* Curtain Wipe Page Transition Layers (Sunburst + Obsidian) */
-.scola-curtain-layer {
+/* ==========================================================================
+   4-Panel Slanted Overlapping Parallelogram Deck (Alur Seleksi 01-04)
+   ========================================================================== */
+.sc-slant-deck {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+    padding: 0.35rem 0.25rem 0.65rem;
+}
+
+.sc-slant-card {
+    position: relative;
+    z-index: 10;
+    background: #FCFBF7;
+    color: #16121C;
+    border: 2px solid rgba(60, 25, 80, 0.28);
+    border-radius: 4px;
+    box-shadow: 5px 5px 0 rgba(22, 18, 28, 0.16);
+    transform: skewX(-4deg);
+    transition: transform 260ms var(--sc-ease), box-shadow 260ms var(--sc-ease), background-color 220ms ease, border-color 220ms ease, color 220ms ease;
+}
+
+.sc-slant-inner {
+    display: block;
+    transform: skewX(4deg);
+}
+
+.sc-slant-card:hover:not([data-active="true"]) {
+    z-index: 20;
+    background: #FFFFFF;
+    border-color: #3C1950;
+    box-shadow: 7px 7px 0 rgba(60, 25, 80, 0.32);
+    transform: skewX(-4deg) translateY(-4px);
+}
+
+.sc-slant-card[data-active="true"] {
+    z-index: 30;
+    background: #3C1950;
+    color: #FCFBF7;
+    border-color: #3C1950;
+    box-shadow: 7px 7px 0 #FFEB55;
+    transform: skewX(-4deg) translateY(-6px);
+}
+
+@media (min-width: 640px) {
+    .sc-slant-deck {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0;
+        padding: 1rem 1.25rem 1.85rem;
+    }
+
+    .sc-slant-card {
+        margin-left: -10px;
+        min-height: 128px;
+        box-shadow: 6px 6px 0 #16121C;
+        transform: skewX(-10deg) translateY(var(--slant-y, 0px));
+    }
+    .sc-slant-card:first-child {
+        margin-left: 0;
+    }
+    .sc-slant-card:nth-child(odd) {
+        --slant-y: -8px;
+    }
+    .sc-slant-card:nth-child(even) {
+        --slant-y: 14px;
+    }
+
+    .sc-slant-inner {
+        transform: skewX(10deg);
+    }
+
+    .sc-slant-card:hover:not([data-active="true"]) {
+        transform: skewX(-10deg) translateY(calc(var(--slant-y, 0px) - 7px));
+        box-shadow: 8px 8px 0 #3C1950;
+    }
+
+    .sc-slant-card[data-active="true"] {
+        transform: skewX(-10deg) translateY(calc(var(--slant-y, 0px) - 10px));
+        box-shadow: 8px 8px 0 #FFEB55, 11px 11px 0 #16121C;
+    }
+}
+
+/* 4-Strip Slanted Curtain Wipe Page Transition (Sunburst + Obsidian) */
+#scola-curtain-stage {
     position: fixed;
     inset: 0;
-    pointer-events: none;
-    transform: translate3d(0, 105%, 0);
-    will-change: transform;
-}
-
-#scola-curtain-sunburst {
-    z-index: 9998;
-    background-color: #FFEB55;
-}
-
-#scola-curtain-obsidian {
     z-index: 9999;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.scola-curtain-strips {
+    position: absolute;
+    inset: -14% -18%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.scola-curtain-strip {
+    position: relative;
+    width: calc(100% + 10px);
+    margin-left: -5px;
+    height: 100%;
+    transform: skewX(-11deg) translate3d(0, 115%, 0);
+    will-change: transform;
+    box-shadow: 8px 0 0 rgba(18, 8, 25, 0.42);
+}
+
+.scola-curtain-strip[data-strip="0"] {
     background-color: #3C1950;
+    z-index: 4;
+}
+.scola-curtain-strip[data-strip="1"] {
+    background-color: #220D30;
+    z-index: 3;
+}
+.scola-curtain-strip[data-strip="2"] {
+    background-color: #FFEB55;
+    z-index: 2;
+}
+.scola-curtain-strip[data-strip="3"] {
+    background-color: #3C1950;
+    z-index: 1;
+}
+
+#scola-curtain-badge {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
     display: flex;
     align-items: center;
     justify-content: center;
+    opacity: 0;
+    transform: scale(0.96);
+    will-change: opacity, transform;
 }
 
 /* Pre-paint state when arriving from a Curtain Wipe navigation (prevents white flash) */
-html.scola-curtain-entering #scola-curtain-sunburst,
-html.scola-curtain-entering #scola-curtain-obsidian {
-    transform: translate3d(0, 0%, 0);
+html.scola-curtain-entering .scola-curtain-strip {
+    transform: skewX(-11deg) translate3d(0, 0%, 0);
+}
+html.scola-curtain-entering #scola-curtain-badge {
+    opacity: 1;
+    transform: scale(1);
 }
 
 /* Smooth Theme Switch Transition (Applied briefly on toggle click) */
@@ -647,6 +765,29 @@ html.dark .sc-search-origami:focus-within {
     box-shadow: 5px 5px 0 #FFEB55;
 }
 
+/* Dark Mode 4-Panel Slanted Deck */
+html.dark .sc-slant-card {
+    background: #1C0E26;
+    color: #FCFBF7;
+    border-color: rgba(255, 235, 85, 0.24);
+    box-shadow: 6px 6px 0 #09030D;
+}
+html.dark .sc-slant-card:hover:not([data-active="true"]) {
+    background: #281336;
+    border-color: rgba(255, 235, 85, 0.65);
+    box-shadow: 8px 8px 0 rgba(255, 235, 85, 0.28);
+}
+html.dark .sc-slant-card[data-active="true"] {
+    background: #FFEB55;
+    color: #220D30;
+    border-color: #FFEB55;
+    box-shadow: 8px 8px 0 #51256B, 11px 11px 0 #09030D;
+}
+html.dark .sc-slant-card[data-active="true"] *,
+html.dark .sc-slant-card[data-active="true"] span {
+    color: #220D30 !important;
+}
+
 html.dark .ws-btn-primary,
 html.dark .nomu-cta-btn {
     background-color: #FFEB55;
@@ -800,7 +941,8 @@ html.dark footer.bg-\[\#220D30\] {
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
-    .scola-curtain-layer {
+    .scola-curtain-layer,
+    #scola-curtain-stage {
         display: none !important;
     }
 }
@@ -838,7 +980,8 @@ html.dark footer.bg-\[\#220D30\] {
         color: #5B5366 !important;
     }
 
-    .scola-curtain-layer {
+    .scola-curtain-layer,
+    #scola-curtain-stage {
         display: none !important;
     }
 
@@ -848,7 +991,9 @@ html.dark footer.bg-\[\#220D30\] {
     .nomu-card,
     .sc-origami-callout,
     .sc-origami-frame,
-    .sc-origami-step {
+    .sc-origami-step,
+    .sc-slant-card,
+    .sc-slant-inner {
         box-shadow: none !important;
         transform: none !important;
     }

@@ -105,6 +105,23 @@
                 @endif
             </div>
         </form>
+
+        @if(!empty($selectedBeasiswa))
+            <div class="pt-3 border-t border-[#0F151D]/8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p class="text-xs text-[#5B6573]">
+                    Program terpilih: <span class="font-bold text-[#0F151D]">{{ $selectedBeasiswa->nama_program }}</span>
+                    · Kuota <span class="font-mono font-bold text-[#0F151D] tabular-nums">{{ $selectedBeasiswa->kuota }}</span> kursi
+                    · Min. IPK <span class="font-mono font-bold text-[#0F151D] tabular-nums">{{ number_format($selectedBeasiswa->ipk_minimal, 2) }}</span>
+                </p>
+                <form action="{{ route('admin.beasiswa.approve-kuota', $selectedBeasiswa->id) }}" method="POST"
+                    onsubmit="return confirm('Tetapkan pelamar teratas sesuai kuota ({{ $selectedBeasiswa->kuota }} kursi) untuk {{ addslashes($selectedBeasiswa->nama_program) }}?');">
+                    @csrf
+                    <button type="submit" class="px-3.5 py-2 ws-btn bg-[#237C65] hover:bg-[#1B6350] text-white text-xs font-bold cursor-pointer">
+                        Tetapkan <em>Top</em> Kuota
+                    </button>
+                </form>
+            </div>
+        @endif
     </div>
 
     <div class="overflow-x-auto">

@@ -55,9 +55,28 @@
                             </span>
                         </td>
                         <td class="px-5 py-3.5 text-right">
-                            <a href="{{ route('admin.beasiswa.edit', $b->id) }}" class="inline-block px-3.5 py-1.5 ws-btn bg-[#0F151D] hover:bg-[#FF7448] text-white text-xs font-bold">
-                                Edit &amp; Bobot
-                            </a>
+                            <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                <form action="{{ route('admin.beasiswa.approve-kuota', $b->id) }}" method="POST"
+                                    onsubmit="return confirm('Tetapkan pelamar teratas sesuai kuota ({{ $b->kuota }} kursi) untuk {{ addslashes($b->nama_program) }}? Hanya kandidat memenuhi syarat IPK dengan skor SAW yang akan diproses.');">
+                                    @csrf
+                                    <button type="submit" class="px-3 py-1.5 ws-btn bg-[#E5F3EE] hover:bg-[#237C65] text-[#237C65] hover:text-white border border-[#237C65]/20 text-xs font-bold cursor-pointer">
+                                        Tetapkan <em>Top</em> Kuota
+                                    </button>
+                                </form>
+
+                                <a href="{{ route('admin.beasiswa.edit', $b->id) }}" class="inline-block px-3 py-1.5 ws-btn bg-[#0F151D] hover:bg-[#FF7448] text-white text-xs font-bold">
+                                    Edit &amp; Bobot
+                                </a>
+
+                                <form action="{{ route('admin.beasiswa.destroy', $b->id) }}" method="POST"
+                                    onsubmit="return confirm('Yakin ingin menghapus program {{ addslashes($b->nama_program) }}? Program yang sudah punya pelamar tidak bisa dihapus.');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="px-3 py-1.5 ws-btn bg-white border border-[#F13F07]/25 hover:bg-[#FFEAE3] text-[#B83209] text-xs font-bold cursor-pointer">
+                                        Hapus
+                                    </button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 @endforeach

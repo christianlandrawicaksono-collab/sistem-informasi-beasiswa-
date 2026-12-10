@@ -57,6 +57,9 @@ class AdminController extends Controller
 
         $pelamars = $query->latest()->paginate(10)->withQueryString();
         $beasiswas = Beasiswa::withCount('pengajuan')->get();
+        $selectedBeasiswa = ($beasiswaId !== '' && $beasiswaId !== 'semua')
+            ? $beasiswas->firstWhere('id', (int) $beasiswaId)
+            : null;
         $tidakMemenuhiCount = PengajuanBeasiswa::whereHas('profil', function ($pq) {
             $pq->whereRaw('profil_mahasiswas.ipk < (SELECT ipk_minimal FROM beasiswas WHERE beasiswas.id = pengajuan_beasiswas.beasiswa_id)');
         })->count();
@@ -68,6 +71,7 @@ class AdminController extends Controller
             'totalKuota',
             'pelamars',
             'beasiswas',
+            'selectedBeasiswa',
             'search',
             'beasiswaId',
             'statusTahap',
@@ -163,6 +167,77 @@ class AdminController extends Controller
         }
 
         return redirect()->route('admin.beasiswa.index')->with('success', 'Program "' . $beasiswa->nama_program . '" dan bobot kriteria SAW berhasil diperbarui!');
+    }
+
+    public function beasiswaDestroy(Beasiswa $beasiswa): RedirectResponse
+    {
+        if ($beasiswa->pengajuan()->exists()) {
+            return redirect()->route('admin.beasiswa.index')->with(
+                'error',
+                'Program "' . $beasiswa->nama_program . '" tidak dapat dihapus karena sudah memiliki pelamar terdaftar. Silakan ubah status program menjadi tutup saja agar arsip pelamar tetap aman.'
+            );
+        }
+
+        $namaProgram = $beasiswa->nama_program;
+        $beasiswa->kriteria()->delete();
+        $beasiswa->delete();
+
+        return redirect()->route('admin.beasiswa.index')->with(
+            'success',
+            'Program "' . $namaProgram . '" beserta kriteria penilaiannya berhasil dihapus.'
+        );
+    }
+
+    public function approveKuota(Beasiswa $beasiswa): RedirectResponse
+    {
+        $sudahDiterima = $beasiswa->pengajuan()
+            ->where('status_tahap', 'diterima')
+            ->count();
+
+        $sisaKuota = max(0, (int) $beasiswa->kuota - $sudahDiterima);
+
+        if ($sisaKuota <= 0) {
+            return back()->with(
+                'error',
+                'Kuota program "' . $beasiswa->nama_program . '" sudah penuh (' . $sudahDiterima . '/' . $beasiswa->kuota . ' penerima sudah berstatus diterima).'
+            );
+        }
+
+        $ipkMinimal = (float) $beasiswa->ipk_minimal;
+
+        $kandidat = $beasiswa->pengajuan()
+            ->with('profil')
+            ->whereNotNull('total_skor_saw')
+            ->whereIn('status_tahap', ['seleksi_saw', 'verifikasi_berkas'])
+            ->whereHas('profil', function ($query) use ($ipkMinimal) {
+                $query->where('ipk', '>=', $ipkMinimal);
+            })
+            ->orderByDesc('total_skor_saw')
+            ->orderBy('id')
+            ->take($sisaKuota)
+            ->get()
+            ->filter(fn (PengajuanBeasiswa $pengajuan) => (float) ($pengajuan->profil->ipk ?? 0) >= $ipkMinimal);
+
+        if ($kandidat->isEmpty()) {
+            return back()->with(
+                'error',
+                'Belum ada kandidat yang memenuhi syarat IPK minimal (' . number_format($ipkMinimal, 2) . '), sudah memiliki skor SAW, dan berstatus Verifikasi Berkas atau Seleksi SAW untuk program "' . $beasiswa->nama_program . '".'
+            );
+        }
+
+        $catatanDefault = 'Ditetapkan diterima secara kolektif berdasarkan peringkat teratas SAW sesuai kuota program.';
+
+        foreach ($kandidat as $pengajuan) {
+            $pengajuan->update([
+                'status_tahap' => 'diterima',
+                'catatan_admin' => filled($pengajuan->catatan_admin) ? $pengajuan->catatan_admin : $catatanDefault,
+            ]);
+        }
+
+        return back()->with(
+            'success',
+            $kandidat->count() . ' pelamar teratas pada program "' . $beasiswa->nama_program . '" berhasil ditetapkan diterima sesuai kuota.'
+        );
     }
 
     public function updateDataSaw(Request $request, PengajuanBeasiswa $pengajuan): RedirectResponse
